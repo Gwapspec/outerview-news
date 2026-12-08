@@ -39,6 +39,13 @@ jobs:
       - name: Companies in the news today
         run: python3 -I companies.py today out/tiles
         continue-on-error: true
+      # How common each word of the day's headlines is, per language (world-view docs/ONE-EVENT.md, row 91): the site
+      # folds the reports of one event into one row by the words their headlines share. One small file,
+      # out/tiles/words/day.json, from the tiles only. Without it the site shows one row per headline, as before.
+      - name: Word weights (one event, one row)
+        run: python3 -I words.py out/tiles
+        timeout-minutes: 2
+        continue-on-error: true
       - name: The Outer Index (one number per city for today)
         run: python3 -I index.py out/tiles cities.json
         continue-on-error: true

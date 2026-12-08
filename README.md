@@ -21,6 +21,10 @@ published on the `data` branch, which is rewritten each run so the repository st
 - `kinds.py`: each news site's kind and owner from Wikidata (CC0; world-view docs/WHO-CARRIED.md), run before the
   tiles; it asks only about sites it has not asked about and keeps the answers in `outlets/kinds.tsv` on the data
   branch. `test_kinds.py`: its rules, no network.
+- `words.py`: how common each word of the day's headlines is, per language (world-view docs/ONE-EVENT.md): the
+  site folds the reports of one event into one row by the words their headlines share. Run after the tiles; reads
+  them only and writes `tiles/words/day.json`. `test_words.py`: its rules, and the same example stems as the site's
+  test (`web/shared/events.test.ts`), no network.
 - `.github/workflows/news.yml`: the schedule.
 - Data: `https://raw.githubusercontent.com/Gwapspec/outerview-news/data/tiles/<lat10>_<lng10>.json`
   (`index.json` lists the tiles). Fields: `u` url, `d` outlet domain, `t` title, `la`/`lo` location, `pl` place

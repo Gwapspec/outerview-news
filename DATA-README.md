@@ -45,3 +45,6 @@ a new run is out (00, 06, 12 and 18 UTC, about 3.5 hours later), by `wind.py` in
   degree apart.
 - `wind/meta.json`: the run (`run`, `valid`), the grid (`w`, `h`, `lat0`, `lon0`, `step`) and the scale (`min`, `max`).
 
+`tiles/words/day.json` is how common each word stem is in the day's headlines, per language (`langs.<code>.n`
+headlines, `langs.<code>.w` stem to count, the 3,000 most common; a stem not listed is rare). The site uses it to
+fold the reports of one event into one row. Derived from the headlines above; source GDELT.
