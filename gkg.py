@@ -404,7 +404,7 @@ def _km(lat1, lng1, lat2, lng2):
     return 2 * 6371 * math.asin(math.sqrt(a))
 
 
-def best_location(field, title=''):
+def best_location(field, title='', home=''):
     """V2Locations: Type#Name#CC#ADM1#ADM2#Lat#Lng#FeatureID#Offset;... (every mention). A city (type 3 or 4) is the
     pin when the evidence for it scores PIN_KEEP: the headline names it (4), it is one of our 3,872 cities (3), each
     mention (2, up to three), mentioned early (2 in the first 300 characters, 1 in the first 1,000). GDELT resolves an
@@ -415,7 +415,14 @@ def best_location(field, title=''):
     Since 2026-11-24 "one of our cities" means within NAMESAKE_KM of it: GDELT's namesake of one of ours (a "Santarém"
     on the coast, "Sao Bernardo" in Pará for São Bernardo do Campo) earns nothing and is not "named" when the headline
     names a longer place it is part of; when ours is the only city of that name in its country and no city the text
-    lists is near it, ours is the pin, at its own coordinates."""
+    lists is near it, ours is the pin, at its own coordinates.
+    Since 2026-12-09 a city abroad needs a second witness (world-view docs/TRUE-USE.md): `home` is the country the
+    outlet is based in (FIPS, '' when not known). GDELT reads a name it knows as the most famous place of that name,
+    so a town's own paper put "Lisbon Church to Offer Blue Christmas Service" (Lisbon, New York) on Lisbon in
+    Portugal, Melbourne in Florida on Melbourne in Australia, Athens in Georgia on Athens in Greece, and 20 stories
+    about Alexandria Ocasio-Cortez on Alexandria in Egypt. A city in another country than the outlet's is the pin
+    only when the text also names that country, or another place in it. Without that the city is left out, and the
+    story sits on what else the text names; when it names nothing else it has no place and is not kept."""
     groups = {}
     order = []
     for loc in field.split(';'):
@@ -441,6 +448,22 @@ def best_location(field, title=''):
         g['off'] = min(g['off'], off)
     if not order:
         return None
+
+    def witnessed(cc, own):
+        """Does the text name the country `cc` itself, or a place in it other than the names in `own`?"""
+        if not home or not cc or cc == home:
+            return True
+        for o in order:
+            if o['rec']['cc'] != cc:
+                continue
+            if o['rec']['type'] == '1':
+                return True
+            n = _fold(o['rec']['name'].split(',')[0])
+            if n and not any(n in w or w in n for w in own):
+                return True
+        return False
+
+    alone = []  # cities abroad with no second witness: never the pin, and never the place a weak story falls back on
     t = _fold(title)
     # Our cities the headline names, in the countries the text names.
     isos = {FIPS_ISO.get(g['rec']['cc'], g['rec']['cc']) for g in order if g['rec']['cc']}
@@ -462,6 +485,9 @@ def best_location(field, title=''):
         rec = g['rec']
         name = _fold(rec['name'].split(',')[0])
         iso = FIPS_ISO.get(rec['cc'], rec['cc'])
+        if not witnessed(rec['cc'], [name]):
+            alone.append(g)
+            continue
         ours = any(_km(rec['lat'], rec['lng'], la, lo) <= NAMESAKE_KM for _, la, lo in KNOWN_CITIES.get((name, iso), ()))
         # The headline names a longer place this name is part of ("Sao Bernardo" in "São Bernardo do Campo"): not this one.
         longer = any(o != name and name in o for o in ours_named)
@@ -478,11 +504,17 @@ def best_location(field, title=''):
         like = [g for g in cities if FIPS_ISO.get(g['rec']['cc'], g['rec']['cc']) == iso and _fold(g['rec']['name'].split(',')[0]) in n]
         if not like:
             continue
+        if any(g in alone for g in like):
+            continue
         src = max(like, key=lambda g: g['n'])
         consider({'rec': {'name': name, 'cc': ISO_FIPS.get(iso, iso), 'lat': la, 'lng': lo, 'type': '4'}, 'n': src['n'], 'off': src['off']}, True, True)
     if best and best_score >= PIN_KEEP:
         g, named = best
         return dict(g['rec'], pm=min(g['n'], 9), ph=1 if named else 0)
+    if alone:
+        order = [g for g in order if g not in alone]
+        if not order:
+            return None
     count = {}
     for g in order:
         if g['rec']['cc']:
@@ -525,7 +557,8 @@ def parse(zip_bytes, default_lang):
                 title = tidy(m.group(1))
                 if len(title) < 12 or BAD_TITLE.match(title):
                     continue
-                loc = best_location(cols[10], title)
+                oc = outlet_country(cols[3])
+                loc = best_location(cols[10], title, oc)
                 if not loc:
                     continue
                 lang = default_lang
@@ -555,7 +588,6 @@ def parse(zip_bytes, default_lang):
                     row['pm'] = loc['pm']  # the pin's mentions in the text
                 if loc.get('ph'):
                     row['ph'] = 1  # the headline names the pin
-                oc = outlet_country(cols[3])
                 if oc:
                     row['oc'] = oc  # the outlet's own country (FIPS): a place shows its home press, or what names it
                 if TOKENISH.search(row['u']) or TOKENISH.search(row['t']) or TOKENISH.search(row['im']):
