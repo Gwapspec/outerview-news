@@ -1,0 +1,29 @@
+# The news job keeps its own clock (news.yml, "Keep the clock"): each run starts the next. When that chain breaks
+# (2026-12-11: five hours; 2026-12-07: four; 2026-11-09: two) only GitHub's schedule restarts it, and GitHub runs the
+# news job's own */15 schedule about once a day. This is the second pair of eyes: twice an hour, when GitHub lets it,
+# it looks for a news run in progress or started in the last 40 minutes and starts one if there is none. About ten
+# seconds a run, no checkout, no key beyond the run's own token. NEWS_LOOP "off" stops it with the news.
+name: watch
+on:
+  schedule:
+    - cron: '9,39 * * * *'
+  workflow_dispatch:
+permissions:
+  actions: write
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Start the news again if it stood still
+        if: ${{ vars.NEWS_LOOP != 'off' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          since=$(date -u -d '40 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
+          n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow news.yml --limit 10 --json status,createdAt --jq "map(select(.status != \"completed\" or .createdAt >= \"$since\")) | length")
+          echo "news runs in progress or started since $since: $n"
+          if [ "$n" = "0" ]; then
+            gh workflow run news.yml -R "$GITHUB_REPOSITORY" --ref main
+            echo "::warning::the news stood still for 40 minutes; started it again"
+          fi

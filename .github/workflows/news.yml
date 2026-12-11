@@ -92,36 +92,29 @@ jobs:
         run: |
           gh api -X PUT "repos/${{ github.repository }}/actions/workflows/news.yml/enable" && echo "schedule enabled"
         continue-on-error: true
-      # GitHub runs a */15 cron only a few times a day when it is busy (2026-11-07: gaps of 5 to 8 hours), so the
-      # job keeps its own clock: it waits 13 minutes and starts the next run itself. The cron is the backstop that
-      # restarts the chain if a run fails. Set the repository variable NEWS_LOOP to "off" to stop it.
-      # The site check (smoke.sh, a copy of world-view/scripts/smoke.sh): every tick, one self-closing issue here.
-      - name: Check the site
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if bash smoke.sh | tee smoke.txt; then
-            n=$(gh issue list --state open --search "Site check failed in:title" --json number --jq '.[0].number'); [ -n "$n" ] && gh issue close "$n" --comment "Green again at $(date -u +'%Y-%m-%d %H:%M') UTC." || true
-          else
-            n=$(gh issue list --state open --search "Site check failed in:title" --json number --jq '.[0].number')
-            body=$(printf 'Checked %s UTC.\n\n```\n%s\n```' "$(date -u +'%Y-%m-%d %H:%M')" "$(grep -E '^FAIL' smoke.txt)")
-            if [ -z "$n" ]; then gh issue create --title "Site check failed" --body "$body"; else gh issue comment "$n" --body "$body"; fi
-          fi
+      # GitHub runs a */15 cron only about once a day (read 2026-12-11: four scheduled runs in three days), so the
+      # job keeps its own clock: it waits 13 minutes and starts the next run itself. Set the repository variable
+      # NEWS_LOOP to "off" to stop it.
+      # The clock runs even when a step above failed (`!cancelled()`). On 2026-12-11 at 10:55 UTC a site check that
+      # stood here asked GitHub for the issue list, GitHub answered 504, the step failed, the clock below never ran,
+      # and the news stood still for five hours. That site check is gone: it could never ring (its failure was
+      # hidden behind `| tee`) and its copy of the smoke test had gone stale. The site is checked by world-view's
+      # `uptime.yml`, by Sentry, and at every deploy. `watch.yml` here starts the news again if it stands still.
       - name: Keep the clock
-        if: ${{ vars.NEWS_LOOP != 'off' }}
+        if: ${{ !cancelled() && vars.NEWS_LOOP != 'off' }}
         env:
           GH_TOKEN: ${{ github.token }}
         # Hand off to the next run and make sure it started: on 2026-11-09 at 18:14 GitHub dropped a dispatched run
         # (it failed with no jobs) and the chain stopped for two hours. A dropped or missing run is asked for again,
-        # up to three times. Only runs created after the hand-off count.
+        # up to three times. Only runs created after the hand-off count. A failed ask of GitHub reads as "none".
         run: |
           sleep 780
           for try in 1 2 3; do
             since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
             gh workflow run news.yml --ref main || true
             sleep 45
-            next=$(gh run list --workflow news.yml --limit 5 --json status,conclusion,createdAt --jq "map(select(.createdAt >= \"$since\")) | (.[0] // {}) | (.status // \"none\") + \" \" + (.conclusion // \"\")")
+            next=$(gh run list --workflow news.yml --limit 5 --json status,conclusion,createdAt --jq "map(select(.createdAt >= \"$since\")) | (.[0] // {}) | (.status // \"none\") + \" \" + (.conclusion // \"\")" || echo "none ")
             echo "try $try: the next run is $next"
             case "$next" in none*|"completed failure"*|"completed startup_failure"*|"completed cancelled"*) sleep 15 ;; *) exit 0 ;; esac
           done
-          echo "::warning::the next news run did not start after three tries; the 15-minute schedule will pick it up"
+          echo "::warning::the next news run did not start after three tries; watch.yml or the schedule will pick it up"
