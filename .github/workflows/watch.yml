@@ -1,8 +1,11 @@
 # The news job keeps its own clock (news.yml, "Keep the clock"): each run starts the next. When that chain breaks
-# (2026-12-11: five hours; 2026-12-07: four; 2026-11-09: two) only GitHub's schedule restarts it, and GitHub runs the
-# news job's own */15 schedule about once a day. This is the second pair of eyes: twice an hour, when GitHub lets it,
-# it looks for a news run in progress or started in the last 40 minutes and starts one if there is none. About ten
-# seconds a run, no checkout, no key beyond the run's own token. NEWS_LOOP "off" stops it with the news.
+# (2026-12-11: five hours; 2026-12-07: four; 2026-11-09: two) only GitHub's schedule restarts it, and GitHub fires
+# this repository's schedules a few times a day at best (the news job's */15 line: six times in three days; this
+# file's own line: not once in its first two hours). So the watch is the second pair of eyes and keeps its own clock
+# too: it looks for a news run in progress or started in the last 40 minutes, starts one if there is none, sleeps
+# 25 minutes and asks for the next watch. Two chains would have to break together for the news to stand still, and
+# the schedule lines restart either. One runner, mostly asleep; no checkout, no key beyond the run's own token.
+# NEWS_LOOP "off" stops both chains. To stop only this one: gh workflow disable watch.yml.
 name: watch
 on:
   schedule:
@@ -10,10 +13,15 @@ on:
   workflow_dispatch:
 permissions:
   actions: write
+# One watch at a time: a run asked for while one sleeps waits for it, and a newer ask takes the waiting one's place,
+# so a schedule line that fires never starts a second chain.
+concurrency:
+  group: watch
+  cancel-in-progress: false
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 35
     steps:
       - name: Start the news again if it stood still
         if: ${{ vars.NEWS_LOOP != 'off' }}
@@ -21,9 +29,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           since=$(date -u -d '40 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
-          n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow news.yml --limit 10 --json status,createdAt --jq "map(select(.status != \"completed\" or .createdAt >= \"$since\")) | length")
+          n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow news.yml --limit 10 --json status,createdAt --jq "map(select(.status != \"completed\" or .createdAt >= \"$since\")) | length" || echo "unknown")
           echo "news runs in progress or started since $since: $n"
           if [ "$n" = "0" ]; then
             gh workflow run news.yml -R "$GITHUB_REPOSITORY" --ref main
             echo "::warning::the news stood still for 40 minutes; started it again"
           fi
+      - name: Keep watching
+        if: ${{ !cancelled() && vars.NEWS_LOOP != 'off' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # The same hand-off as the news job's: ask for the next watch, see that it is there, ask again up to three
+        # times. A failed ask of GitHub reads as "none". The next watch waits in this file's group until this one ends.
+        run: |
+          sleep 1500
+          for try in 1 2 3; do
+            since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            gh workflow run watch.yml -R "$GITHUB_REPOSITORY" --ref main || true
+            sleep 45
+            next=$(gh run list -R "$GITHUB_REPOSITORY" --workflow watch.yml --limit 5 --json status,conclusion,createdAt --jq "map(select(.createdAt >= \"$since\")) | (.[0] // {}) | (.status // \"none\") + \" \" + (.conclusion // \"\")" || echo "none ")
+            echo "try $try: the next watch is $next"
+            case "$next" in none*|"completed failure"*|"completed startup_failure"*|"completed cancelled"*) sleep 15 ;; *) exit 0 ;; esac
+          done
+          echo "::warning::the next watch did not start after three tries; the schedule will pick it up"
