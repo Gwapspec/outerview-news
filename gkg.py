@@ -35,6 +35,23 @@ MAX_PER_TILE = 500
 TITLE_RE = re.compile(r'<PAGE_TITLE>(.*?)</PAGE_TITLE>', re.S)
 LANG_RE = re.compile(r'srclc:([a-z]{3})')
 BAD_TITLE = re.compile(r'^(home|news|untitled|404|403|page not found|access denied)\b', re.I)
+# A paid feature is not news (world-view docs/TRUE-USE.md, the morning read of 2026-12-11). Small US papers print a
+# feed of sponsored features and press releases under /online_features/. Each paper gives the piece its own link, so
+# the feed counted as many separate links: "How to prevent falls this holiday season and beyond" (50 outlets) and a
+# maker's piece on its insulin patch led the world's most carried list. A row whose link sits there is not kept, and
+# rows already in the files leave on the next run. Measured on that day's tiles: 7 of 51,251 rows, each read by
+# hand (features and press releases, no news among them), three of them in the world's first 13.
+PAID_PATH = re.compile(r'/online_features/', re.I)
+
+
+def paid(s):
+    """A sponsored feature or press release, by where its link sits: the row's own link, or most of its outlets'."""
+    if PAID_PATH.search(s.get('u') or ''):
+        return True
+    urls = [u for u in (s.get('us') or []) if u]
+    return bool(urls) and sum(1 for u in urls if PAID_PATH.search(u)) * 2 > len(urls)
+
+
 # A link or title shaped like a service's login token. GitHub's push protection refuses a push that holds one, and on
 # 2026-11-13 one headline link ("Lichess OAuth Access Token", tiles/40_-10.json) stopped the news for over two hours.
 # Such a story is left out: one story lost, never the whole run. The shapes are the providers' published prefixes.
@@ -555,7 +572,7 @@ def parse(zip_bytes, default_lang):
                 if not m:
                     continue
                 title = tidy(m.group(1))
-                if len(title) < 12 or BAD_TITLE.match(title):
+                if len(title) < 12 or BAD_TITLE.match(title) or PAID_PATH.search(cols[4]):
                     continue
                 oc = outlet_country(cols[3])
                 loc = best_location(cols[10], title, oc)
@@ -630,7 +647,7 @@ def write_topic(out_dir, stories, cutoff, name, mark, per_country, total, covere
     by_title = {}
     merged = []
     for s in old + fresh:  # old first, so a headline keeps the count it already has
-        if s['ts'] < cutoff or s['u'] in seen_url or 'mc' not in s:  # a row from before 'mc' existed is not kept
+        if s['ts'] < cutoff or s['u'] in seen_url or 'mc' not in s or paid(s):  # a row from before 'mc' existed is not kept
             continue
         seen_url.add(s['u'])
         key = title_key(s['t'])
@@ -850,7 +867,7 @@ def main(out_dir):
         by_title = {}
         merged = []
         for s in old + fresh:  # old first, so a headline keeps the outlets it already has
-            if s['ts'] < cutoff or s['u'] in seen_url:
+            if s['ts'] < cutoff or s['u'] in seen_url or paid(s):
                 continue
             seen_url.add(s['u'])
             key = title_key(s['t'])
@@ -873,7 +890,7 @@ def main(out_dir):
         try:
             with open(path, encoding='utf-8') as f:
                 d = json.load(f)
-            kept = [s for s in d.get('s', []) if s['ts'] >= cutoff]
+            kept = [s for s in d.get('s', []) if s['ts'] >= cutoff and not paid(s)]
             if not kept:
                 os.remove(path)
             elif len(kept) != len(d.get('s', [])):

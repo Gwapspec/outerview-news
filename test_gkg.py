@@ -83,6 +83,17 @@ ok(bool(g.TOKENISH.search('https://example.pt/noticias/li' + 'p_AbCdEf1234567890
 ok(bool(g.TOKENISH.search('https://x.com/ghp_' + 'a' * 36)), 'a link shaped like a GitHub token is caught')
 ok(not g.TOKENISH.search('https://www.reuters.com/world/asia-pacific/philip_morris-results-2026-11-13/'), 'an ordinary link is kept')
 ok(not g.TOKENISH.search('Philippines: skip_the_queue at Manila airport, AIzawl talks'), 'an ordinary headline is kept')
+# a paid feature is not news (world-view docs/TRUE-USE.md, the morning read of 2026-12-11)
+ok(g.paid({'u': 'https://www.covnews.com/online_features/seasonal/how-to-prevent-falls/article_1b2c.html'}), 'a link under /online_features/ is a paid feature')
+ok(g.paid({'u': '', 'us': ['https://a.com/online_features/travel/x.html', 'https://b.com/online_features/travel/y.html', 'https://c.com/news/z']}), 'so is a row most of whose outlets ran it there')
+ok(not g.paid({'u': 'https://www.wowt.com/2026/12/10/eisenkot-wins-vote/', 'us': ['https://www.wowt.com/2026/12/10/eisenkot-wins-vote/', 'https://b.com/online_features/x']}), 'a news story one outlet filed there is kept')
+ok(not g.paid({'u': 'https://example.com/features/online-banking-outage'}) and not g.paid({'u': ''}), 'an ordinary link is kept, and a row with no link')
+pf = tempfile.mkdtemp()
+json.dump({'s': [row('https://a.com/online_features/seasonal/falls.html', 'How to prevent falls this holiday season and beyond', n=50, ds=['a.com'] + ['p%d.com' % i for i in range(39)], us=['https://a.com/online_features/seasonal/falls.html'] + ['https://p%d.com/online_features/seasonal/falls_%d.html' % (i, i) for i in range(39)]),
+                 row('https://n.com/news/vote', 'Parliament votes in a new prime minister', n=4, ds=['n.com', 'm.com', 'k.com', 'j.com'], us=['https://n.com/news/vote', 'https://m.com/world/vote-2', 'https://k.com/a/vote-3', 'https://j.com/b/vote-4'])]},
+          open(os.path.join(pf, '30_30.json'), 'w', encoding='utf-8'))
+kept_rows = [s for s in json.load(open(os.path.join(pf, '30_30.json'), encoding='utf-8'))['s'] if not g.paid(s)]
+ok([s['u'] for s in kept_rows] == ['https://n.com/news/vote'], 'a tile keeps the news and drops the feature fifty papers printed')
 # the search file (world-view docs/NEWS-SEARCH.md, row 75)
 f = tempfile.mkdtemp()
 json.dump({'s': [row('https://a.com/1', 'Nvidia shares fall', n=3, ds=['a.com', 'b.com', 'c.com']), row('https://a.com/2', 'A cat show in Leeds', n=1)]}, open(os.path.join(f, '50_0.json'), 'w', encoding='utf-8'))
