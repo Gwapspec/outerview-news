@@ -7,22 +7,31 @@ on:
       cities:
         description: 'cities this run'
         default: '400'
-permissions:
-  contents: write
-  actions: write
+# Three jobs, each with only what it needs (2026-12-12, the lock-down):
+#  - seed runs code from outside (a package from PyPI), so it holds no secret: only the right to push the data.
+#  - import holds the site's token and runs nothing from outside: no checkout, no package, only curl.
+#  - next decides whether to go on: it may read the repository and start a workflow, nothing else.
+permissions: {}
 jobs:
   seed:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -q overturemaps
-      - run: python3 -I places/seed.py ${{ github.event.inputs.cities || '400' }}
-        env:
+      # A named version, never "the newest": a new release is read before it runs here.
+      - run: pip install -q overturemaps==2.1.2
+      # What a person typed never becomes part of the command: it arrives as a value and only digits pass.
+      - env:
           SEED_MINUTES: '40'
+          CITIES: ${{ github.event.inputs.cities || '400' }}
+        run: |
+          case "$CITIES" in ''|*[!0-9]*) CITIES=400;; esac
+          python3 -I places/seed.py "$CITIES"
       - name: Commit
         if: always()
         run: |
@@ -30,17 +39,35 @@ jobs:
           git config user.email places@outerview.world
           git add places/data
           git diff --cached --quiet && echo "no change" || (git commit -q -m "places $(date -u +%F)" && git pull -q --rebase && git push -q)
+  import:
+    needs: seed
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
       - name: Import into the database
         env:
           PUSH_RUN_TOKEN: ${{ secrets.PUSH_RUN_TOKEN }}
         run: |
           if [ -z "$PUSH_RUN_TOKEN" ]; then echo "no token, the site imports on first view"; exit 0; fi
           for i in $(seq 1 150); do r=$(curl -s -m 90 -X POST https://outerview.world/api/places/import -H "Authorization: Bearer $PUSH_RUN_TOKEN"); echo "$r"; case "$r" in *'"left":0'*|''|*error*) break;; esac; done
-      # Keep going while cities are left (the 6-hour cron is only the backstop; GitHub throttles crons).
+  # Keep going while cities are left (the 6-hour cron is only the backstop; GitHub throttles crons).
+  next:
+    needs: [seed, import]
+    if: ${{ always() && vars.PLACES_LOOP != 'off' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Continue
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           left=$(python3 -c "import json; q=json.load(open('places/queue.json')); i=json.load(open('places/data/index.json')); print(sum(1 for c in q if c['id'] not in i))")
           echo "$left cities left"
-          if [ "$left" -gt 0 ] && [ "${{ vars.PLACES_LOOP }}" != "off" ]; then gh workflow run places.yml --ref main -f cities=400; fi
+          if [ "$left" -gt 0 ]; then gh workflow run places.yml -R "$GITHUB_REPOSITORY" --ref main -f cities=400; fi
