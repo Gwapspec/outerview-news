@@ -52,6 +52,11 @@ jobs:
       - name: Upcoming launches (The Space Devs, at most once an hour)
         run: python3 -I launches.py out/tiles
         continue-on-error: true
+      # CelesTrak often gives Cloudflare's shared addresses no answer, so the site reads the station's orbit from here.
+      - name: The Space Station's orbit (CelesTrak, at most once every three hours)
+        run: python3 -I tle.py out/tiles
+        timeout-minutes: 2
+        continue-on-error: true
       - name: Wind (NOAA GFS 10 m, only when a new run is out, about 4 times a day; world-view docs/WIND.md)
         run: python3 -I wind.py out/wind
         timeout-minutes: 5

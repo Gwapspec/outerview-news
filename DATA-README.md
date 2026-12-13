@@ -48,3 +48,7 @@ a new run is out (00, 06, 12 and 18 UTC, about 3.5 hours later), by `wind.py` in
 `tiles/words/day.json` is how common each word stem is in the day's headlines, per language (`langs.<code>.n`
 headlines, `langs.<code>.w` stem to count, the 3,000 most common; a stem not listed is rare). The site uses it to
 fold the reports of one event into one row. Derived from the headlines above; source GDELT.
+
+`tiles/tle.json` is the International Space Station's current orbit as a two-line element set (`name`, `line1`,
+`line2`, and `updated`, when it was read), from CelesTrak (https://celestrak.org), read at most once every three
+hours by `tle.py` in the news job. Only a whole set whose two lines pass their own checks is written.
