@@ -6,6 +6,7 @@
 # 25 minutes and asks for the next watch. Two chains would have to break together for the news to stand still, and
 # the schedule lines restart either. One runner, mostly asleep; no checkout, no key beyond the run's own token.
 # NEWS_LOOP "off" stops both chains. To stop only this one: gh workflow disable watch.yml.
+# Each turn also asks the site for /api/sources once (the first step), so the site's own alarms have someone to ring for.
 name: watch
 on:
   schedule:
@@ -23,6 +24,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
+      # The site rings its own alarms when somebody asks it (the main repository's docs/FOUNDATION.md, F2): a nightly
+      # backup older than 36 hours rings once a day, and only on an ask of /api/sources. From 2026-11-24 to 11-30 the
+      # private repositories' minutes ran out, every check that could have asked stood still, and nothing rang. This
+      # is that ask, once each turn of the watch, on minutes that cannot run out. It prints only that the site
+      # answered, and it never fails the watch. It runs whatever NEWS_LOOP says.
+      - name: Ask the site to look at its own watch
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -m 20 -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" -H "cookie: ov_internal=1; ov_hand=1" https://outerview.world/api/sources || true)
+          echo "the site answered ${code:-nothing}"
       - name: Start the news again if it stood still
         if: ${{ vars.NEWS_LOOP != 'off' }}
         env:
