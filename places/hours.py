@@ -45,7 +45,10 @@ OUT = os.environ.get('HOURS_OUT', os.path.join(HERE, '..', 'out-hours'))
 DAYS = 14
 NEAR_M = 80
 MARGIN = 0.002  # degrees around a city's places when reading OpenStreetMap
-WANTED = 'name IS NOT NULL AND (opening_hours IS NOT NULL OR wikidata IS NOT NULL)'
+LANGS = ('en', 'es', 'pt', 'fr', 'de', 'it', 'ja', 'ko', 'zh', 'ru', 'ar', 'hi')  # the app's twelve
+# Names (world-view docs/CUT.md, E3): a place's name in another of the app's languages, from OpenStreetMap's name:xx.
+NAMED = "list_has_any(map_keys(names), ['" + "', '".join(LANGS) + "'])"
+WANTED = f'name IS NOT NULL AND (opening_hours IS NOT NULL OR wikidata IS NOT NULL OR {NAMED})'
 WDQS = 'https://query.wikidata.org/sparql'
 OVERTURE = 'https://overturemaps-us-west-2.s3.amazonaws.com'
 COMMONS = 'https://commons.wikimedia.org/w/api.php'
@@ -114,9 +117,28 @@ def names_of(row):
     return out
 
 
-def match(places, candidates):
+def keep_names(nm, own):
+    """The names worth showing (docs/CUT.md E3 in world-view): one with a letter in it (Can Do's French name in
+    OpenStreetMap is "100¥"), and not a piece of another name of the same place (its Chinese name "歌舞伎町" is the
+    district in "東横INN新宿歌舞伎町", not the hotel; "Doutor" is a piece of "Doutor Coffee Shop")."""
+    folded = {k: fold(v) for k, v in nm.items()}
+    every = set(folded.values()) | {own}
+    out = {}
+    for k, v in nm.items():
+        f = folded[k]
+        if not any(c.isalpha() for c in v) or not f:
+            continue
+        if any(f != o and f in o for o in every if o):
+            continue
+        out[k] = v
+    return out
+
+
+def match(places, candidates, exact=False):
     """Each of our places to at most one OpenStreetMap object (the nearest with the same name within 80 m), and each
-    object to at most one of our places (the nearest)."""
+    object to at most one of our places (the nearest). `exact`: the very name, not one with a word more (for names: a
+    restaurant inside the Keio Plaza Hotel is not "Keio Plaza Hotel")."""
+    same = (lambda a, b: a == b) if exact else same_name
     cells = {}
     for c in candidates:
         cells.setdefault((round(c[7], 3), round(c[6], 3)), []).append(c)
@@ -131,7 +153,7 @@ def match(places, candidates):
             for dlo in (-0.001, 0, 0.001):
                 for c in cells.get((round(la + dla, 3), round(lo + dlo, 3)), []):
                     m = metres(la, lo, c[7], c[6])
-                    if m <= NEAR_M and any(same_name(n, x) for x in names_of(c)) and (found is None or m < found[0]):
+                    if m <= NEAR_M and any(same(n, x) for x in names_of(c)) and (found is None or m < found[0]):
                         found = (m, c)
         if found:
             key = f'{found[1][0][0]}{found[1][1]}'
@@ -185,7 +207,7 @@ def main(args):
                 WHERE {WANTED}"""
         )
         table = 'osm'
-        print(f'extract: {con.execute("SELECT count(*) FROM osm").fetchone()[0]} named places with hours or a Wikidata link, {time.time() - t0:.0f} s', flush=True)
+        print(f'extract: {con.execute("SELECT count(*) FROM osm").fetchone()[0]} named places with hours, a Wikidata link or names, {time.time() - t0:.0f} s', flush=True)
     else:
         table = f"(SELECT * FROM read_parquet('{LAYERCAKE}') WHERE {WANTED})"
     today = dt.datetime.now(ZoneInfo('UTC'))
@@ -219,18 +241,35 @@ def main(args):
             if c[5]:
                 row['wd'] = c[5]
             rows.append(row)
+        # Names: the nearest object of the very same name holding a name in one of the app's languages; each name kept when it is
+        # not our own name again, and OpenStreetMap's own `name` (`_`) when it differs from ours ("Century Southern Tower
+        # Hotel" where ours is 小田急ホテルセンチュリーサザンタワー). Names are names: nothing here is translated.
+        named = []
+        for p, c in match(places, [c for c in cands if c[3] and any(k in LANGS for k in c[3])], exact=True):
+            own = fold(p.get('name'))
+            nm = {}
+            for lang in LANGS:
+                v = next((x.strip() for x in (c[3].get(lang) or []) if x and x.strip()), '')
+                if v and fold(v) != own:
+                    nm[lang] = v[:100]
+            v = next((x.strip() for x in (c[2] or []) if x and x.strip()), '')
+            if v and fold(v) != own:
+                nm['_'] = v[:100]
+            nm = keep_names(nm, own)
+            if nm:
+                named.append({'id': p['id'], 'osm': f'{c[0][0]}{c[1]}', 'nm': nm})
         ids[city['id']] = [p['id'] for p in places if p.get('id')]
-        if rows or wds:
-            done[city['id']] = (rows, wds, len(places))
+        if rows or wds or named:
+            done[city['id']] = (rows, wds, len(places), named)
             total += len(rows)
         if (i + 1) % 200 == 0 or len(cities) <= 20:
-            print(f'{i + 1}/{len(cities)} {city["id"]}: {len(rows)} of {len(places)} with hours, {len(wds)} with a Wikidata link ({time.time() - t0:.0f} s)', flush=True)
+            print(f'{i + 1}/{len(cities)} {city["id"]}: {len(rows)} of {len(places)} with hours, {len(wds)} with a Wikidata link, {len(named)} with names ({time.time() - t0:.0f} s)', flush=True)
         if not os.path.exists(os.path.join(HERE, 'data', city['id'].replace('/', '_') + '.jsonl')):
             time.sleep(0.3)  # the site's answer: gently
-    print(f'hours: {total} places in {sum(1 for r, _, _ in done.values() if r)} cities; {unread} values the parser could not read; {time.time() - t0:.0f} s', flush=True)
+    print(f'hours: {total} places in {sum(1 for r, *_ in done.values() if r)} cities; {unread} values the parser could not read; {time.time() - t0:.0f} s', flush=True)
 
     # Photos: Wikidata's image for each linked place, then each file's author and licence from Commons.
-    every_wd = sorted({q for _, wds, _ in done.values() for q in wds.values()})
+    every_wd = sorted({q for _, wds, *_ in done.values() for q in wds.values()})
     images = wikidata_images(every_wd)
     credits = commons_credits(sorted(set(images.values())))
     print(f'photos: {len(every_wd)} Wikidata links, {len(images)} with an image, {len(credits)} with a usable credit ({time.time() - t0:.0f} s)', flush=True)
@@ -242,10 +281,10 @@ def main(args):
     print(f'closed: {sum(len(v) for v in closed.values())} of our places in {len(closed)} cities ({sum(1 for v in closed.values() for x in v if x["s"] == "perm")} for good) ({time.time() - t0:.0f} s)', flush=True)
     for c in closed:
         if c not in done:
-            done[c] = ([], {}, len(ids.get(c, [])))
+            done[c] = ([], {}, len(ids.get(c, [])), [])
 
     index = {}
-    for city_id, (rows, wds, n_places) in done.items():
+    for city_id, (rows, wds, n_places, named) in done.items():
         photos = []
         for pid, q in wds.items():
             f = images.get(q)
@@ -253,14 +292,14 @@ def main(args):
             if cr:
                 photos.append({'id': pid, 'wd': q, 'f': f, **cr})
         shut_here = closed.get(city_id, [])
-        if not rows and not photos and not shut_here:
+        if not rows and not photos and not shut_here and not named:
             continue
         with open(os.path.join(OUT, f"{city_id.replace('/', '_')}.json"), 'w', encoding='utf-8') as fh:
-            json.dump({'place': city_id, 'made': made, 'rows': rows, 'photos': photos, 'closed': shut_here}, fh, ensure_ascii=False, separators=(',', ':'))
-        index[city_id] = {'n': len(rows), 'ph': len(photos), 'shut': len(shut_here), 'of': n_places, 'made': made}
+            json.dump({'place': city_id, 'made': made, 'rows': rows, 'photos': photos, 'closed': shut_here, 'names': named}, fh, ensure_ascii=False, separators=(',', ':'))
+        index[city_id] = {'n': len(rows), 'ph': len(photos), 'shut': len(shut_here), 'nm': len(named), 'of': n_places, 'made': made}
     with open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8') as fh:
         json.dump(index, fh, separators=(',', ':'))
-    print(f'done: {sum(v["n"] for v in index.values())} places with hours, {sum(v["ph"] for v in index.values())} with a photo, {len(index)} cities; {time.time() - t0:.0f} s', flush=True)
+    print(f'done: {sum(v["n"] for v in index.values())} places with hours, {sum(v["ph"] for v in index.values())} with a photo, {sum(v["nm"] for v in index.values())} with names, {len(index)} cities; {time.time() - t0:.0f} s', flush=True)
 
 
 def overture_closed(con):
