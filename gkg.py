@@ -393,6 +393,9 @@ for _b in range(0x80, 0xA0):
     except UnicodeDecodeError:
         pass
 _MOJI = re.compile('[\u00c2-\u00f4][\u0080-\u00bf\u0152\u0153\u0160\u0161\u0178\u017d\u017e\u0192\u02c6\u02dc\u2013\u2014\u2018-\u201e\u2020-\u2022\u2026\u2030\u2039\u203a\u20ac\u2122]')
+# A misread picture sign (four bytes, F0 9F ..) whose third byte, a curly quote mark in Windows-1252, the source then
+# flattened to a plain one: "\u00f0\u0178\"\u00b8" was \ud83d\udcf8 or \ud83d\udd38, and the plain mark cannot say which.
+_SIGN = re.compile('\u00f0\u0178["\'](?:[\u00a0-\u00bf]|[' + ''.join(re.escape(c) for c in _WIN) + '])')
 
 
 def unmojibake(s):
@@ -407,6 +410,13 @@ def unmojibake(s):
     w = s.replace('\u00e2\u20ac"', '\u00e2\u20ac\u201d')
     if w != s:
         w = w.replace('\u00c2 ', '\u00c2\u00a0')
+    # Such a sign is dropped, never guessed, and the line around it read as before (seen 2026-12-17: "Entreg\u00c3\u00b3 UACH
+    # plazas de internado m\u00c3\u00a9dico para 2027 \u00f0\u0178\"\u00b8" stayed broken whole).
+    d = _SIGN.sub('', w)
+    if d != w:
+        w = d
+        if not _MOJI.search(w):
+            return w.strip()
     if not _MOJI.search(w):
         return s
     out = bytearray()
