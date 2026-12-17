@@ -1,0 +1,34 @@
+# Public holidays for OuterView's places (world-view docs/EVENT-SOURCES.md; OPERATOR section 0 F): once a week, every
+# country's public holidays this year and next from the `holidays` library (MIT), one small file per country
+# (places/holidays.py). Published on the `holidays` branch, rewritten each run so the repository stays small.
+name: holidays
+on:
+  schedule:
+    - cron: '50 3 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  holidays:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q holidays==0.111
+      - run: python3 -I places/holidays.py
+        env:
+          HOLIDAYS_OUT: out
+      - name: Publish the holidays branch
+        working-directory: out
+        run: |
+          cp ../places/HOLIDAYS-README.md README.md
+          git init -q
+          git checkout -q --orphan fresh
+          git config user.name "outerview-holidays"
+          git config user.email "holidays@outerview.world"
+          git add -A
+          git commit -q -m "holidays $(date -u +%F)"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" fresh:holidays
