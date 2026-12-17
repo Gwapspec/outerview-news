@@ -162,6 +162,31 @@ def match(places, candidates, exact=False):
     return [(p, c) for _, p, c in best.values()]
 
 
+# A market's name says so (2026-12-17: amenity=marketplace also tags a croquette shop in Tokyo, "Rock Show" and "Centro
+# Pokémon" in Mexico City): a market word in one of its names, in any language, or a Wikidata link. Latin words are
+# read on the folded name (no accents, lower case); the others on the name as written (folding splits Hangul).
+MARKET_LATIN = re.compile(
+    r'(market|markt|marche|mercad|mercat|bazaar|bazar|rastro|tianguis|palengke|markkina|kauppatori|trznica|tržnica|rynek|rynok'
+    r'|piac|souk|pazar|pasar|vasar|basar|mercatino|cars[iı])'
+    r'|\b(suq|soko|sokoni|feira|feria|torg|torget|trh|cho|haat|mandi|tori|marked|marknad|halles)\b|\btorv'
+)
+MARKET_OTHER = re.compile(r'市場|市场|市集|集市|夜市|朝市|マーケット|マルシェ|마켓|시장|장터|ตลาด|рынок|ярмарк|базар|сук|سوق|بازار|שוק|बाज़ार|बाजार|मंडी|हाट|বাজার|হাট|சந்தை')
+NOT_MARKET = re.compile(r'supermarket|supermercado|supermarche|supermarkt|hypermarket|minimarket|minimarkt|minimercado')
+
+
+def market_named(names, wikidata):
+    """True when one of a marketplace's names has a market word, or it has a Wikidata link."""
+    if wikidata and re.fullmatch(r'Q\d+', wikidata):
+        return True
+    for n in names:
+        f = fold(n)
+        if NOT_MARKET.search(f):
+            return False
+        if MARKET_LATIN.search(f) or MARKET_OTHER.search(n.lower()):
+            return True
+    return False
+
+
 def market_days(cands, now):
     """Market days (world-view docs/MARKET-DAYS.md): OpenStreetMap's marketplaces in a city's box (amenity=marketplace)
     that have a name and hours, each with its next 14 days on its own clock, the way the shops' hours are worked out. One
@@ -172,7 +197,10 @@ def market_days(cands, now):
         if len(c) < 9 or c[8] != 'marketplace' or not c[4]:
             continue
         name = next((x.strip() for x in (c[2] or []) if x and x.strip()), '')
-        if not name or any(fold(m['name']) == fold(name) and metres(m['lat'], m['lng'], c[7], c[6]) < 200 for m in out):
+        every = [x for x in (c[2] or []) if x] + [x for vals in (c[3] or {}).values() for x in (vals or []) if x]
+        if not name or not market_named(every, c[5]):
+            continue
+        if any(fold(m['name']) == fold(name) and metres(m['lat'], m['lng'], c[7], c[6]) < 200 for m in out):
             continue
         w = window(c[4], c[7], c[6], now)
         if w is None or not w[1]:
