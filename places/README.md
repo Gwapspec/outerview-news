@@ -12,3 +12,12 @@ by hand on 2026-11-06 and are in the site's database already.
 
 Data: Overture Maps Foundation; sources Meta, Microsoft, Foursquare (Apache-2.0, Copyright 2024 Foursquare Labs,
 Inc.) and others; CDLA-Permissive-2.0 unless noted in each row's `source`. Use it with that attribution.
+
+## holidays.py: public holidays
+
+Once a week (workflow `holidays.yml`, Mondays 03:50 UTC) `holidays.py` writes every country's public holidays for
+this year and next from the [holidays](https://github.com/vacanza/holidays) library (MIT; version pinned in the
+workflow), one file per country, and publishes them on the `holidays` branch, rewritten each run
+(`HOLIDAYS-README.md` is that branch's README). The site's `/api/country` reads them (world-view
+`web/shared/holidays.ts`). Names come in the country's own language first, then in the app's twelve where the
+library has them.
