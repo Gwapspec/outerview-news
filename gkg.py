@@ -305,6 +305,10 @@ def finish(rows):
     """Before a file is written: each outlet's country (dc, left off when none is known), links in step with names,
     and on a row several outlets carried each one's kind and owner (dk, do, each left off when none is known)."""
     for s in rows:
+        if s.get('t'):
+            s['t'] = unmojibake(s['t'])
+        if s.get('pl'):
+            s['pl'] = unmojibake(s['pl'])
         names = s.get('ds') or [s['d']]
         if 'ds' in s:
             urls = s.get('us') or [s['u']]
@@ -380,8 +384,41 @@ def save_state(out_dir, state):
         json.dump(state, f)
 
 
+# UTF-8 read as Windows-1252 somewhere before us ("PensiÃ³n", "Nigeriaâ€™s", "Los Ãngeles"): the bytes each mark
+# stands for, so the line can be read again as UTF-8. Bytes 0x80-0x9F are the Windows letters; the rest are themselves.
+_WIN = {}
+for _b in range(0x80, 0xA0):
+    try:
+        _WIN[bytes([_b]).decode('cp1252')] = _b
+    except UnicodeDecodeError:
+        pass
+_MOJI = re.compile('[\u00c2-\u00f4][\u0080-\u00bf\u0152\u0153\u0160\u0161\u0178\u017d\u017e\u0192\u02c6\u02dc\u2013\u2014\u2018-\u201e\u2020-\u2022\u2026\u2030\u2039\u203a\u20ac\u2122]')
+
+
+def unmojibake(s):
+    """A line whose UTF-8 was read as Windows-1252, read again: only where every character is one byte of that misreading,
+    the bytes are clean UTF-8, and the result has fewer such marks. Anything else (Portuguese "OPERAÇÃO", a line in two
+    scripts) stays exactly as it was: no letter is guessed (docs/CUT.md, E4)."""
+    if not s or not _MOJI.search(s):
+        return s
+    out = bytearray()
+    for ch in s:
+        o = ord(ch)
+        if o < 256:
+            out.append(o)
+        elif ch in _WIN:
+            out.append(_WIN[ch])
+        else:
+            return s
+    try:
+        fixed = out.decode('utf-8')
+    except UnicodeDecodeError:
+        return s
+    return fixed if len(_MOJI.findall(fixed)) < len(_MOJI.findall(s)) else s
+
+
 def tidy(s):
-    s = html.unescape(s)
+    s = unmojibake(html.unescape(s))
     s = re.sub(r'\s+', ' ', s).strip()
     s = re.sub(r'\s+([,.;:!?)\]])', r'\1', s)
     return s
