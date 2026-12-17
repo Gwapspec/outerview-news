@@ -17,6 +17,8 @@ ok(g.tidy('Investment, Inclusion Key to Nigeriaâ€™s National Security') == 
 ok(g.tidy('Â¿Oaxaca para turistas y no para oaxaqueÃ±os? Rentas y alimentos') == '¿Oaxaca para turistas y no para oaxaqueños? Rentas y alimentos', 'Â¿ and Ã± are ¿ and ñ')
 ok(g.tidy('Prepara EU regalito navideÃ±o para Mexico ðŸŽ¦') == 'Prepara EU regalito navideño para Mexico 🎦', 'a broken picture sign is mended too')
 ok(g.tidy('Robos en Los \u00c3\u0081ngeles aumentan') == 'Robos en Los Ángeles aumentan', 'Los Ãngeles (with its hidden byte) is Los Ángeles')
+ok(g.tidy('Confirma Tepjf reparto de pluris y â€˜bateaâ€™ a la oposiciÃ') == 'Confirma Tepjf reparto de pluris y ‘batea’ a la oposici', 'a line cut inside a letter loses only the half letter')
+ok(g.tidy('Nada mudou no país do IRÃ') == 'Nada mudou no país do IRÃ', 'a Portuguese line ending in Ã stays')
 ok(g.tidy('OPERAÇÃO WINDSOR: FICCO mira núcleo de facção criminosa') == 'OPERAÇÃO WINDSOR: FICCO mira núcleo de facção criminosa', 'Portuguese capitals stay')
 ok(g.tidy('O IRÃ VOLTA A AMEAÇAR ATACAR AS BASES') == 'O IRÃ VOLTA A AMEAÇAR ATACAR AS BASES', 'IRÃ stays')
 ok(g.tidy('東京で地震 — Ã© is not touched where the line is not all one fault') == '東京で地震 — Ã© is not touched where the line is not all one fault', 'a mixed line stays as it was')

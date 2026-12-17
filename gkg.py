@@ -412,8 +412,14 @@ def unmojibake(s):
             return s
     try:
         fixed = out.decode('utf-8')
-    except UnicodeDecodeError:
-        return s
+    except UnicodeDecodeError as e:
+        # A line the source cut inside a letter ("… a la oposiciÃ"): the whole line but that half letter.
+        if e.reason != 'unexpected end of data':
+            return s
+        try:
+            fixed = out[:e.start].decode('utf-8')
+        except UnicodeDecodeError:
+            return s
     return fixed if len(_MOJI.findall(fixed)) < len(_MOJI.findall(s)) else s
 
 
