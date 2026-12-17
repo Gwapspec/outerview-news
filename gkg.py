@@ -399,10 +399,18 @@ def unmojibake(s):
     """A line whose UTF-8 was read as Windows-1252, read again: only where every character is one byte of that misreading,
     the bytes are clean UTF-8, and the result has fewer such marks. Anything else (Portuguese "OPERAÇÃO", a line in two
     scripts) stays exactly as it was: no letter is guessed (docs/CUT.md, E4)."""
-    if not s or not _MOJI.search(s):
+    if not s:
+        return s
+    # A misread dash whose curly quote mark the source then flattened to a plain one ("â€\"" was "—" or "–"; read as
+    # "—"), and a misread no-break space flattened to a space ("Â "): put the mark back, then read the whole line as
+    # before. "â€" is never a word, so the dash is restored only after it; the space only in a line with such a dash.
+    w = s.replace('\u00e2\u20ac"', '\u00e2\u20ac\u201d')
+    if w != s:
+        w = w.replace('\u00c2 ', '\u00c2\u00a0')
+    if not _MOJI.search(w):
         return s
     out = bytearray()
-    for ch in s:
+    for ch in w:
         o = ord(ch)
         if o < 256:
             out.append(o)
@@ -420,7 +428,7 @@ def unmojibake(s):
             fixed = out[:e.start].decode('utf-8')
         except UnicodeDecodeError:
             return s
-    return fixed if len(_MOJI.findall(fixed)) < len(_MOJI.findall(s)) else s
+    return fixed if len(_MOJI.findall(fixed)) < len(_MOJI.findall(w)) else s
 
 
 def tidy(s):
