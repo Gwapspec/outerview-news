@@ -102,7 +102,7 @@ def our_places(city_id):
 def osm_rows(con, table, box):
     xmin, ymin, xmax, ymax = box
     return con.execute(
-        f"""SELECT type, id, name, names, opening_hours, wikidata, (bbox.xmin + bbox.xmax) / 2 AS lng, (bbox.ymin + bbox.ymax) / 2 AS lat
+        f"""SELECT type, id, name, names, opening_hours, wikidata, (bbox.xmin + bbox.xmax) / 2 AS lng, (bbox.ymin + bbox.ymax) / 2 AS lat, amenity
             FROM {table} WHERE bbox.xmin BETWEEN ? AND ? AND bbox.ymin BETWEEN ? AND ?""",
         [xmin, xmax, ymin, ymax],
     ).fetchall()
@@ -162,6 +162,40 @@ def match(places, candidates, exact=False):
     return [(p, c) for _, p, c in best.values()]
 
 
+def market_days(cands, now):
+    """Market days (world-view docs/MARKET-DAYS.md): OpenStreetMap's marketplaces in a city's box (amenity=marketplace)
+    that have a name and hours, each with its next 14 days on its own clock, the way the shops' hours are worked out. One
+    without hours is left out: we cannot say when it is on. A market drawn twice (a point and its outline, one name within
+    200 m) is one. Names in the app's languages where OpenStreetMap has them, as the places' names are kept."""
+    out = []
+    for c in cands:
+        if len(c) < 9 or c[8] != 'marketplace' or not c[4]:
+            continue
+        name = next((x.strip() for x in (c[2] or []) if x and x.strip()), '')
+        if not name or any(fold(m['name']) == fold(name) and metres(m['lat'], m['lng'], c[7], c[6]) < 200 for m in out):
+            continue
+        w = window(c[4], c[7], c[6], now)
+        if w is None or not w[1]:
+            continue
+        d0, flat, note = w
+        m = {'osm': f'{c[0][0]}{c[1]}', 'name': name[:100], 'lat': round(c[7], 5), 'lng': round(c[6], 5), 'd': d0, 'o': flat}
+        own = fold(name)
+        nm = {}
+        for lang in LANGS:
+            v = next((x.strip() for x in ((c[3] or {}).get(lang) or []) if x and x.strip()), '')
+            if v and fold(v) != own:
+                nm[lang] = v[:100]
+        nm = keep_names(nm, own)
+        if nm:
+            m['nm'] = nm
+        if note:
+            m['n'] = note
+        if c[5] and re.fullmatch(r'Q\d+', c[5]):
+            m['wd'] = c[5]
+        out.append(m)
+    return out
+
+
 def window(value, lat, lng, now):
     """The next 14 days of a place's hours: (its local date today, [open start, end, ...] in minutes from that date's
     midnight on the place's own clock, a comment or ''), or None when OpenStreetMap's value cannot be read. The parser
@@ -203,7 +237,7 @@ def main(args):
     if len(cities) > 20:
         # The full extract: every named place with hours, once (only five columns are read).
         con.execute(
-            f"""CREATE TABLE osm AS SELECT type, id, name, names, opening_hours, wikidata, bbox FROM read_parquet('{LAYERCAKE}')
+            f"""CREATE TABLE osm AS SELECT type, id, name, names, opening_hours, wikidata, bbox, amenity FROM read_parquet('{LAYERCAKE}')
                 WHERE {WANTED}"""
         )
         table = 'osm'
@@ -212,7 +246,7 @@ def main(args):
         table = f"(SELECT * FROM read_parquet('{LAYERCAKE}') WHERE {WANTED})"
     today = dt.datetime.now(ZoneInfo('UTC'))
     made = today.strftime('%Y-%m-%dT%H:%MZ')  # to the minute: two runs in a day are told apart
-    done, total, unread = {}, 0, 0  # city -> (rows, {place id: wikidata id}, places)
+    done, total, unread, n_markets = {}, 0, 0, 0  # city -> (rows, {place id: wikidata id}, places, names, markets)
     ids = {}  # city -> our place ids (for Overture's closed ones)
     for i, city in enumerate(cities):
         places = our_places(city['id'])
@@ -258,15 +292,18 @@ def main(args):
             nm = keep_names(nm, own)
             if nm:
                 named.append({'id': p['id'], 'osm': f'{c[0][0]}{c[1]}', 'nm': nm})
+        markets = market_days(cands, today)
         ids[city['id']] = [p['id'] for p in places if p.get('id')]
-        if rows or wds or named:
-            done[city['id']] = (rows, wds, len(places), named)
+        if rows or wds or named or markets:
+            done[city['id']] = (rows, wds, len(places), named, markets)
+            n_markets += len(markets)
             total += len(rows)
         if (i + 1) % 200 == 0 or len(cities) <= 20:
             print(f'{i + 1}/{len(cities)} {city["id"]}: {len(rows)} of {len(places)} with hours, {len(wds)} with a Wikidata link, {len(named)} with names ({time.time() - t0:.0f} s)', flush=True)
         if not os.path.exists(os.path.join(HERE, 'data', city['id'].replace('/', '_') + '.jsonl')):
             time.sleep(0.3)  # the site's answer: gently
     print(f'hours: {total} places in {sum(1 for r, *_ in done.values() if r)} cities; {unread} values the parser could not read; {time.time() - t0:.0f} s', flush=True)
+    print(f'markets: {n_markets} with hours in {sum(1 for v in done.values() if v[4])} cities', flush=True)
 
     # Photos: Wikidata's image for each linked place, then each file's author and licence from Commons.
     every_wd = sorted({q for _, wds, *_ in done.values() for q in wds.values()})
@@ -281,10 +318,10 @@ def main(args):
     print(f'closed: {sum(len(v) for v in closed.values())} of our places in {len(closed)} cities ({sum(1 for v in closed.values() for x in v if x["s"] == "perm")} for good) ({time.time() - t0:.0f} s)', flush=True)
     for c in closed:
         if c not in done:
-            done[c] = ([], {}, len(ids.get(c, [])), [])
+            done[c] = ([], {}, len(ids.get(c, [])), [], [])
 
     index = {}
-    for city_id, (rows, wds, n_places, named) in done.items():
+    for city_id, (rows, wds, n_places, named, markets) in done.items():
         photos = []
         for pid, q in wds.items():
             f = images.get(q)
@@ -292,11 +329,11 @@ def main(args):
             if cr:
                 photos.append({'id': pid, 'wd': q, 'f': f, **cr})
         shut_here = closed.get(city_id, [])
-        if not rows and not photos and not shut_here and not named:
+        if not rows and not photos and not shut_here and not named and not markets:
             continue
         with open(os.path.join(OUT, f"{city_id.replace('/', '_')}.json"), 'w', encoding='utf-8') as fh:
-            json.dump({'place': city_id, 'made': made, 'rows': rows, 'photos': photos, 'closed': shut_here, 'names': named}, fh, ensure_ascii=False, separators=(',', ':'))
-        index[city_id] = {'n': len(rows), 'ph': len(photos), 'shut': len(shut_here), 'nm': len(named), 'of': n_places, 'made': made}
+            json.dump({'place': city_id, 'made': made, 'rows': rows, 'photos': photos, 'closed': shut_here, 'names': named, 'markets': markets}, fh, ensure_ascii=False, separators=(',', ':'))
+        index[city_id] = {'n': len(rows), 'ph': len(photos), 'shut': len(shut_here), 'nm': len(named), 'mk': len(markets), 'of': n_places, 'made': made}
     with open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8') as fh:
         json.dump(index, fh, separators=(',', ':'))
     print(f'done: {sum(v["n"] for v in index.values())} places with hours, {sum(v["ph"] for v in index.values())} with a photo, {sum(v["nm"] for v in index.values())} with names, {len(index)} cities; {time.time() - t0:.0f} s', flush=True)
