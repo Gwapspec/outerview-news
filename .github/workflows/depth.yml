@@ -1,0 +1,43 @@
+# The depth read (2026-12-20): twice a day, what an English reader gets from the live app for five jobs in twenty
+# cities (depth.mjs: news that can be read, what is on this week, where to stay, where to eat, the fare to get
+# there), by the site's public API alone. The numbers stand in the run's log and are kept on the `depth` branch, one
+# small file a day and `latest.json`, so the thinnest job of the thinnest city can be the next build. It reads only:
+# no summary is made, no question is sent, and it never fails for what it reads. Here because this repository's
+# minutes cannot run out. To stop it: gh workflow disable depth.yml.
+name: depth
+on:
+  schedule:
+    - cron: '41 6,18 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: depth
+  cancel-in-progress: false
+jobs:
+  depth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Read the live app
+        run: node depth.mjs https://outerview.world out.json
+      - name: Keep the day's read on the depth branch
+        run: |
+          day=$(date -u +%F)
+          remote="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git init -q keep
+          cd keep
+          git config user.name "outerview-depth"
+          git config user.email "depth@outerview.world"
+          if git fetch -q --depth 1 "$remote" depth 2>/dev/null; then
+            git checkout -q -b depth FETCH_HEAD
+          else
+            git checkout -q --orphan depth
+          fi
+          cp ../DEPTH-README.md README.md
+          cp ../out.json "$day.json"
+          cp ../out.json latest.json
+          git add -A
+          git commit -q -m "depth $day" || echo "nothing new to keep"
+          git push -q "$remote" depth
