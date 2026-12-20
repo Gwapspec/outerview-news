@@ -19,7 +19,7 @@ def rec(i, title='Concert de Noël', tags='Concert', start='2026-12-27T21:00:00+
             'address_name': 'Eglise Saint Sulpice', 'address_street': '2 rue Palatine', 'address_zipcode': '75006', 'address_city': 'Paris',
             'lat_lon': {'lat': lat, 'lon': lon}, 'price_type': price, 'price_detail': '<p>De 20€ à 45€</p>', 'qfap_tags': tags,
             'url': f'https://www.paris.fr/evenements/x-{i}', 'cover_url': f'https://cdn.paris.fr/qfapv4/{i}.jpg', 'cover_credit': credit,
-            'updated_at': '2026-12-18T10:00:00+00:00', 'access_link': 'https://example.org/billets', **more}
+            'updated_at': '2026-12-18T10:00:00+00:00', 'access_link': 'https://example.org/billets', 'access_type': 'obligatoire', **more}
 
 
 class Clock(unittest.TestCase):
@@ -72,6 +72,10 @@ class Event(unittest.TestCase):
     def test_prices(self):
         for theirs, ours in (('gratuit', 'free'), ('payant', 'paid'), ('gratuit sous condition', 'cond'), ('conso', 'cond'), ('autre', ''), (None, '')):
             self.assertEqual(event_of(rec(1, price=theirs), PARIS)[0]['p'], ours)
+
+    def test_whether_it_must_be_booked(self):
+        for theirs, ours in (('obligatoire', 'must'), ('conseillée', 'should'), ('non', ''), (None, '')):
+            self.assertEqual(event_of(rec(1, access_type=theirs), PARIS)[0]['r'], ours)
 
     def test_a_link_that_is_not_https_is_not_kept(self):
         e, _ = event_of(rec(1, url='javascript:alert(1)', access_link='http://example.org'), PARIS)
@@ -132,7 +136,7 @@ class Build(unittest.TestCase):
         self.assertEqual([r['id'] for r in files['fr/paris/2026-12-20.json']['events']], ['9'])
         one = files['fr/paris/e/7.json']
         self.assertEqual(one['hours'], [{'d': '2026-12-27', 's': '21:00', 'e': '22:15'}])
-        self.assertEqual((one['tz'], one['source']['licence'], one['b']), ('Europe/Paris', 'ODbL 1.0', 'https://example.org/billets'))
+        self.assertEqual((one['tz'], one['source']['licence'], one['b'], one['r']), ('Europe/Paris', 'ODbL 1.0', 'https://example.org/billets', 'must'))
         idx = files['fr/paris/index.json']
         self.assertEqual((idx['records'], idx['kept'], idx['left']), (4, 2, {'no place': 1, 'twice': 1}))
         self.assertEqual(idx['days']['2026-12-27'], {'n': 2, 'timed': 1})

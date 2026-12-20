@@ -21,7 +21,8 @@ licence, ODbL 1.0. The script that makes them is `cityevents.py` on the main bra
   how many more hours that day), then the ones that run for days (`to`: their last day). `u` is the thing's page at
   the source.
 - `<cc>/<city>/e/<id>.json`: one thing: its hours in the window, its words (`x`), its price line (`pd`), its place,
-  its page at the source (`u`), where to book (`b`), its picture and the picture's credit (`img`, `ic`).
+  its page at the source (`u`), the link the source gives for booking or more (`b`), whether it must be booked (`r`:
+  must, should, or empty), its picture and the picture's credit (`img`, `ic`).
 
 Kinds (`k`): music, theatre, dance, comedy, circus, film, expo, festival, walk, talk, workshop, sport, food, fair,
 night, nature, kids, community, leisure. Price (`p`): free, paid, cond (free on a condition), or empty.

@@ -56,13 +56,15 @@ PARIS_TAGS = {
     'Loisirs': 'leisure',
 }
 PARIS_PRICE = {'gratuit': 'free', 'payant': 'paid', 'gratuit sous condition': 'cond', 'conso': 'cond'}
+# Whether a place must be booked: the feed's access_type ("obligatoire", "conseillée", "non"; read 2026-12-20).
+PARIS_BOOK = {'obligatoire': 'must', 'conseillée': 'should', 'conseillee': 'should'}
 
 FEEDS = [
     {
         'city': 'fr/paris', 'name': 'Paris', 'tz': 'Europe/Paris', 'lat': 48.8566, 'lng': 2.3522, 'lang': 'fr',
         'export': 'https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/que-faire-a-paris-/exports/json',
-        'select': 'id,title,lead_text,date_start,date_end,occurrences,address_name,address_street,address_zipcode,address_city,lat_lon,price_type,price_detail,qfap_tags,url,cover_url,cover_credit,updated_at,access_link',
-        'tags': PARIS_TAGS, 'price': PARIS_PRICE,
+        'select': 'id,title,lead_text,date_start,date_end,occurrences,address_name,address_street,address_zipcode,address_city,lat_lon,price_type,price_detail,qfap_tags,url,cover_url,cover_credit,updated_at,access_link,access_type',
+        'tags': PARIS_TAGS, 'price': PARIS_PRICE, 'book': PARIS_BOOK,
         'source': {'name': 'City of Paris · Que faire à Paris', 'licence': 'ODbL 1.0', 'credit': '© Ville de Paris, Que faire à Paris (ODbL)',
                    'url': 'https://opendata.paris.fr/explore/dataset/que-faire-a-paris-/', 'licence_url': 'https://opendatacommons.org/licenses/odbl/'},
     },
@@ -151,6 +153,7 @@ def event_of(r, feed):
         'x': plain(r.get('lead_text'), 240),
         'u': url if url.startswith('https://') else '',
         'b': book if book.startswith('https://') else '',
+        'r': feed['book'].get(str(r.get('access_type') or '').strip(), ''),
         'img': str(r.get('cover_url') or '') if credit and str(r.get('cover_url') or '').startswith('https://') else '',
         'ic': credit,
         'up': (wall(r.get('updated_at')) or ('', ''))[0],
@@ -218,7 +221,7 @@ def one_file(e, days, feed, read):
     """A thing's own file: its hours in the window, its words, where it is and who says so."""
     hours = [{'d': h[0], **({'s': h[1], 'e': h[2]} if not h[3] else {})} for h in e['hours'] if days[0] <= h[0] <= days[-1]][:60]
     return {'city': feed['city'], 'tz': feed['tz'], 'read': read, 'source': feed['source'], 'lang': feed['lang'],
-            **{k: e[k] for k in ('id', 't', 'k', 'from', 'to', 'v', 'a', 'la', 'lo', 'p', 'pd', 'x', 'u', 'b', 'img', 'ic', 'up')}, 'hours': hours}
+            **{k: e[k] for k in ('id', 't', 'k', 'from', 'to', 'v', 'a', 'la', 'lo', 'p', 'pd', 'x', 'u', 'b', 'r', 'img', 'ic', 'up')}, 'hours': hours}
 
 
 def build(records, feed, now):
