@@ -1,7 +1,7 @@
-# What is on in a city, from the city's own open calendar
+# What is on, from open calendars: a city's own, and one for a country
 
-This branch is written by `cityevents.py` on the main branch (workflow `events.yml`), four times a day. It is
-rewritten each run, so it holds only the next fifteen days.
+This branch is written by `cityevents.py` and `areaevents.py` on the main branch (workflow `events.yml`), four times
+a day. It is rewritten each run, so it holds only the next fifteen days.
 
 ## Paris
 
@@ -12,7 +12,36 @@ License (ODbL) 1.0** (https://opendatacommons.org/licenses/odbl/).
 © Ville de Paris, Que faire à Paris. The files here are a database derived from it and are offered under the same
 licence, ODbL 1.0. The script that makes them is `cityevents.py` on the main branch: that is the whole method.
 
-## The files
+## France and its neighbours (`fr/openagenda/`)
+
+Source: **"Public events - OpenAgenda"**, published by OpenAgenda at
+https://public.opendatasoft.com/explore/dataset/evenements-publics-openagenda/ under the **Open License v1.0**
+(Etalab's Licence Ouverte, https://www.etalab.gouv.fr/licence-ouverte-open-licence/). Each file's `read` is when
+this job read it. The script is `areaevents.py` on the main branch.
+
+It is many agendas in one. **Four are left out, by name, because they are not lists of things to go to**: a dating
+service's meetups, blood drives, a test list and job-centre sessions (`left_out_agendas` in the index, with the
+count of each run in `left`). Nothing else is judged: an agenda not named there is shown, and what it wrote is its
+own. Also left out and counted: cancelled, online only, no place, and anything outside France's mainland and its
+neighbours on the same clock (Switzerland, Belgium, Luxembourg, Monaco).
+
+- `fr/openagenda/index.json`: when it was read, how many records and things, the squares that have a file, what
+  was left out and why.
+- `fr/openagenda/c/<iy>_<ix>.json`: one square of the map (0.2° north to south, 0.3° east to west;
+  `iy = floor((lat + 90) * 5)`, `ix = floor((lng + 180) * 10 / 3)`). `days` holds, for each day with something on,
+  the things within 30 km of the square's centre: `n` is how many there were, `events` keeps at most 60, taken in
+  turn from each kind. A thing is written in every square it is near. `so: 1` means every hour of that day is sold
+  out.
+- `fr/openagenda/e/<id>.json`: one thing: its hours in the window (`so: 1` on a sold-out hour), its words, the
+  agenda's line on conditions (`pd`), its place, its page on openagenda.com (`u`), the agenda's booking link (`b`),
+  whether it is booked (`r`), and the agenda it came from (`ag`). No picture is kept.
+
+The hours are true moments in the source, written here as the hour on the wall in Paris. The rows carry no kind in
+the source: one of the agenda's own keywords names it where the word says one thing, a ticket seller's row is a
+`show`, and a thing with no kind is `other`. The booking link is the one the agenda gives; a ticket seller's is a
+tracking link that pays its publisher.
+
+## The files of a city
 
 - `index.json`: the cities and when each was read.
 - `<cc>/<city>/index.json`: the city, when it was read, how many things are on each day, what was left out and why.
@@ -25,7 +54,7 @@ licence, ODbL 1.0. The script that makes them is `cityevents.py` on the main bra
   must, should, or empty), its picture and the picture's credit (`img`, `ic`).
 
 Kinds (`k`): music, theatre, dance, comedy, circus, film, expo, festival, walk, talk, workshop, sport, food, fair,
-night, nature, kids, community, leisure. Price (`p`): free, paid, cond (free on a condition), or empty.
+night, nature, kids, show, community, leisure, other. Price (`p`): free, paid, cond (free on a condition), or empty.
 
 ## What these files cannot tell you
 

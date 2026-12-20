@@ -41,9 +41,10 @@ TIMED_SHARE = 84  # of them, at most this many with an hour (the rest run for da
 MAX_KM = 60      # further from the city's centre than this is another place
 MIN_RECORDS = 50  # fewer than this from a big city's calendar is a broken read: nothing is written
 
-# The city's tags, in our few kinds. A thing's first kind, in KIND_ORDER, is the word its row says.
+# The city's tags, in our few kinds. A thing's first kind, in KIND_ORDER, is the word its row says. 'show' is a ticket
+# seller's row with no plainer word; 'other' is a row whose source names no kind: it gets no word at all.
 KIND_ORDER = ['music', 'theatre', 'dance', 'comedy', 'circus', 'film', 'expo', 'festival', 'walk', 'talk', 'workshop',
-              'sport', 'food', 'fair', 'night', 'nature', 'kids', 'community', 'leisure']
+              'sport', 'food', 'fair', 'night', 'nature', 'kids', 'show', 'community', 'leisure', 'other']
 PARIS_TAGS = {
     'Concert': 'music', 'Spectacle musical': 'music',
     'Théâtre': 'theatre', 'Danse': 'dance', 'Humour': 'comedy', 'Cirque': 'circus', 'Ecrans': 'film',
@@ -289,13 +290,19 @@ def main():
         today = sorted(idx['days'])[0]
         print(f"{feed['city']}: {idx['records']} records, {idx['kept']} kept in {DAYS} days, today {idx['days'][today]['n']} on ({idx['days'][today]['timed']} with an hour), left out {idx['left']}")
         cities.append({k: idx[k] for k in ('city', 'name', 'tz', 'lat', 'lng', 'read')})
+    # A country's calendar of many agendas, placed by the point (areaevents.py). The same rule: one that fails stops
+    # the publish, and the last run's files stand.
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from areaevents import run as run_areas  # noqa: E402  (it imports this module's helpers)
+    areas, failed_areas = run_areas(OUT, now)
+    failed += failed_areas
     if failed:
         # Publishing would rewrite the branch without the city that failed: better the last run's files, a day old.
         print(f"not publishing: {', '.join(failed)} failed")
         return 1
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8') as f:
-        json.dump({'read': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'cities': cities}, f, ensure_ascii=False, separators=(',', ':'))
+        json.dump({'read': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'cities': cities, 'areas': areas}, f, ensure_ascii=False, separators=(',', ':'))
     return 0
 
 

@@ -2,7 +2,8 @@
 # Paris's "Que faire à Paris ?" (ODbL 1.0), one export call a run, no key (cityevents.py). Published on the `events`
 # branch, rewritten each run so the repository stays small. GitHub fires this repository's schedules a few times a
 # day at best (watch.yml), so there are four lines for one needed run; a run that cannot read a city publishes
-# nothing and the last run's files stand.
+# nothing and the last run's files stand. Since 2026-12-20 the same run also reads one calendar for France and its
+# neighbours, OpenAgenda's "Public events" (Licence Ouverte 1.0), placed by the point (areaevents.py).
 name: events
 on:
   schedule:
@@ -23,6 +24,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python3 -I test_cityevents.py
+      - run: python3 -I test_areaevents.py
       - run: python3 -I cityevents.py
         env:
           EVENTS_OUT: out
