@@ -76,6 +76,10 @@ FEEDS = [
 
 WALL = re.compile(r'(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})')
 TAGS = re.compile(r'<[^>]+>')
+# A ticket seller's own marks, written raw in its words ("[b]Betclic ELITE[/b]", "[url=https://...]", "[color=#c00]"):
+# 11 of 8,414 records on 2026-12-20, all one seller's. Only these mark names are taken out: "[Complet]" and "[2026]"
+# are an organiser's words and stay.
+MARKS = re.compile(r'\[/?(?:b|i|u|s|url|color|size|center|img|br|list|\*)(?:=[^\]]*)?\]', re.I)
 
 
 def wall(s):
@@ -86,7 +90,7 @@ def wall(s):
 
 def plain(s, cap):
     """Text with no tags, one line, at most `cap` letters, cut at a word."""
-    t = re.sub(r' ([.,)])', r'\1', ' '.join(html.unescape(TAGS.sub(' ', s or '')).split()))  # "<b>saison</b>." is "saison."
+    t = re.sub(r' ([.,)])', r'\1', ' '.join(html.unescape(TAGS.sub(' ', MARKS.sub(' ', s or ''))).split()))  # "<b>saison</b>." is "saison."
     if len(t) <= cap:
         return t
     cut = t[:cap].rsplit(' ', 1)[0].rstrip(' ,;:.-')

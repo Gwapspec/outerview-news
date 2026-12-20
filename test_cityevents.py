@@ -86,6 +86,10 @@ class Event(unittest.TestCase):
         self.assertEqual(plain('<p>Un&nbsp;deux</p>  trois', 40), 'Un\xa0deux trois'.replace('\xa0', ' '))
         self.assertEqual(plain('un deux trois quatre', 12), 'un deux…')
         self.assertEqual(plain(None, 10), '')
+        # A seller's marks are not words; an organiser's square brackets are.
+        self.assertEqual(plain('[b]Betclic ELITE[/b] [b]Ouverture des portes[/b] : 1H30 avant le début du match', 90), 'Betclic ELITE Ouverture des portes : 1H30 avant le début du match')
+        self.assertEqual(plain('[url=https://www.example.org/x]Le site[/url] [color=#c00]ce soir[/color][br]', 60), 'Le site ce soir')
+        self.assertEqual(plain('[Complet] Bal de Noël [2026]', 60), '[Complet] Bal de Noël [2026]')
 
 
 class Day(unittest.TestCase):
