@@ -1,16 +1,17 @@
 {
  "total": {
-  "at": "2026-12-20T12:52:52.342Z",
+  "at": "2026-12-20T21:56:11.104Z",
   "origin": "https://outerview.world",
   "cities": 20,
   "news": {
-   "headlines": 446,
-   "readable": 391,
-   "firstTwelve": 237,
-   "firstTwelveReadable": 208
+   "headlines": 441,
+   "readable": 394,
+   "firstTwelve": 236,
+   "firstTwelveReadable": 211
   },
   "events": {
    "citiesWithNone": [
+    "São Paulo",
     "Buenos Aires",
     "Cairo",
     "Lagos",
@@ -20,8 +21,8 @@
     "Shanghai",
     "Tokyo"
    ],
-   "week": 3552,
-   "fromCityCalendars": 1173,
+   "week": 3553,
+   "fromCityCalendars": 479,
    "citiesWithACalendar": [
     "Paris"
    ]
@@ -55,7 +56,7 @@
     "firstReadable": 12
    },
    "events": {
-    "week": 1845,
+    "week": 1859,
     "meetups": 0,
     "source": "Ticketmaster",
     "cityToday": null,
@@ -74,9 +75,9 @@
     "readable": 40
    },
    "fare": {
-    "usd": 466,
+    "usd": 462,
     "from": "LON",
-    "ageHours": 124,
+    "ageHours": 2,
     "pays": false
    }
   },
@@ -89,7 +90,7 @@
     "firstReadable": 12
    },
    "events": {
-    "week": 302,
+    "week": 296,
     "meetups": 0,
     "source": "Ticketmaster",
     "cityToday": null,
@@ -108,9 +109,9 @@
     "readable": 40
    },
    "fare": {
-    "usd": 223,
+    "usd": 226,
     "from": "NYC",
-    "ageHours": 40,
+    "ageHours": 60,
     "pays": false
    }
   },
@@ -123,7 +124,7 @@
     "firstReadable": 12
    },
    "events": {
-    "week": 184,
+    "week": 171,
     "meetups": 0,
     "source": "Ticketmaster",
     "cityToday": null,
@@ -142,9 +143,9 @@
     "readable": 40
    },
    "fare": {
-    "usd": 398,
+    "usd": 346,
     "from": "NYC",
-    "ageHours": 133,
+    "ageHours": 3,
     "pays": false
    }
   },
@@ -157,7 +158,7 @@
     "firstReadable": 12
    },
    "events": {
-    "week": 1,
+    "week": 0,
     "meetups": 0,
     "source": "Ticketmaster",
     "cityToday": null,
@@ -178,7 +179,7 @@
    "fare": {
     "usd": 503,
     "from": "NYC",
-    "ageHours": 92,
+    "ageHours": 101,
     "pays": false
    }
   },
@@ -210,9 +211,9 @@
     "readable": 40
    },
    "fare": {
-    "usd": 585,
+    "usd": 943,
     "from": "NYC",
-    "ageHours": 0,
+    "ageHours": 58,
     "pays": false
    }
   },
@@ -225,7 +226,7 @@
     "firstReadable": 12
    },
    "events": {
-    "week": 913,
+    "week": 927,
     "meetups": 0,
     "source": "Ticketmaster",
     "cityToday": null,
@@ -244,17 +245,17 @@
     "readable": 40
    },
    "fare": {
-    "usd": 439,
+    "usd": 446,
     "from": "NYC",
-    "ageHours": 6,
+    "ageHours": 15,
     "pays": false
    }
   },
   {
    "city": "Paris",
    "news": {
-    "n": 23,
-    "readable": 23,
+    "n": 20,
+    "readable": 20,
     "first": 12,
     "firstReadable": 12
    },
@@ -262,7 +263,7 @@
     "week": 0,
     "meetups": 0,
     "source": "Ticketmaster",
-    "cityToday": 1173,
+    "cityToday": 479,
     "cityRows": 100,
     "citySource": "City of Paris"
    },
@@ -278,9 +279,9 @@
     "readable": 39
    },
    "fare": {
-    "usd": 554,
+    "usd": 363,
     "from": "NYC",
-    "ageHours": 26,
+    "ageHours": 1,
     "pays": false
    }
   },
@@ -288,7 +289,7 @@
    "city": "Berlin",
    "news": {
     "n": 23,
-    "readable": 23,
+    "readable": 22,
     "first": 12,
     "firstReadable": 12
    },
@@ -312,9 +313,9 @@
     "readable": 40
    },
    "fare": {
-    "usd": 567,
+    "usd": 543,
     "from": "NYC",
-    "ageHours": 105,
+    "ageHours": 1,
     "pays": false
    }
   },
@@ -327,7 +328,7 @@
     "firstReadable": 12
    },
    "events": {
-    "week": 90,
+    "week": 91,
     "meetups": 0,
     "source": "Ticketmaster",
     "cityToday": null,
@@ -346,9 +347,9 @@
     "readable": 40
    },
    "fare": {
-    "usd": 447,
+    "usd": 473,
     "from": "NYC",
-    "ageHours": 155,
+    "ageHours": 10,
     "pays": false
    }
   },
@@ -361,7 +362,7 @@
     "firstReadable": 12
    },
    "events": {
-    "week": 8,
+    "week": 7,
     "meetups": 0,
     "source": "Ticketmaster",
     "cityToday": null,
@@ -380,9 +381,9 @@
     "readable": 40
    },
    "fare": {
-    "usd": 519,
+    "usd": 507,
     "from": "NYC",
-    "ageHours": 39,
+    "ageHours": 1,
     "pays": false
    }
   },
@@ -395,7 +396,7 @@
     "firstReadable": 12
    },
    "events": {
-    "week": 139,
+    "week": 136,
     "meetups": 0,
     "source": "Ticketmaster",
     "cityToday": null,
@@ -416,14 +417,14 @@
    "fare": {
     "usd": 612,
     "from": "NYC",
-    "ageHours": 30,
+    "ageHours": 39,
     "pays": false
    }
   },
   {
    "city": "Cairo",
    "news": {
-    "n": 23,
+    "n": 22,
     "readable": 2,
     "first": 12,
     "firstReadable": 1
@@ -450,7 +451,7 @@
    "fare": {
     "usd": 405,
     "from": "NYC",
-    "ageHours": 37,
+    "ageHours": 46,
     "pays": false
    }
   },
@@ -482,9 +483,9 @@
     "readable": 40
    },
    "fare": {
-    "usd": 860,
+    "usd": 858,
     "from": "NYC",
-    "ageHours": 0,
+    "ageHours": 9,
     "pays": false
    }
   },
@@ -518,7 +519,7 @@
    "fare": {
     "usd": 651,
     "from": "NYC",
-    "ageHours": 59,
+    "ageHours": 68,
     "pays": false
    }
   },
@@ -526,12 +527,12 @@
    "city": "Dubai",
    "news": {
     "n": 23,
-    "readable": 23,
+    "readable": 21,
     "first": 12,
     "firstReadable": 12
    },
    "events": {
-    "week": 4,
+    "week": 5,
     "meetups": 0,
     "source": "Ticketmaster",
     "cityToday": null,
@@ -550,9 +551,9 @@
     "readable": 40
    },
    "fare": {
-    "usd": 503,
+    "usd": 495,
     "from": "NYC",
-    "ageHours": 160,
+    "ageHours": 2,
     "pays": false
    }
   },
@@ -560,9 +561,9 @@
    "city": "Mumbai",
    "news": {
     "n": 23,
-    "readable": 20,
+    "readable": 23,
     "first": 12,
-    "firstReadable": 10
+    "firstReadable": 12
    },
    "events": {
     "week": 0,
@@ -586,17 +587,17 @@
    "fare": {
     "usd": 636,
     "from": "NYC",
-    "ageHours": 158,
+    "ageHours": 167,
     "pays": false
    }
   },
   {
    "city": "Bangkok",
    "news": {
-    "n": 9,
-    "readable": 4,
-    "first": 9,
-    "firstReadable": 4
+    "n": 8,
+    "readable": 6,
+    "first": 8,
+    "firstReadable": 6
    },
    "events": {
     "week": 0,
@@ -618,9 +619,9 @@
     "readable": 32
    },
    "fare": {
-    "usd": 612,
+    "usd": 627,
     "from": "NYC",
-    "ageHours": 26,
+    "ageHours": 1,
     "pays": false
    }
   },
@@ -628,7 +629,7 @@
    "city": "Shanghai",
    "news": {
     "n": 23,
-    "readable": 10,
+    "readable": 12,
     "first": 12,
     "firstReadable": 7
    },
@@ -652,9 +653,9 @@
     "readable": 0
    },
    "fare": {
-    "usd": 865,
+    "usd": 827,
     "from": "NYC",
-    "ageHours": 96,
+    "ageHours": 1,
     "pays": false
    }
   },
@@ -662,9 +663,9 @@
    "city": "Tokyo",
    "news": {
     "n": 23,
-    "readable": 10,
+    "readable": 12,
     "first": 12,
-    "firstReadable": 6
+    "firstReadable": 5
    },
    "events": {
     "week": 0,
@@ -686,9 +687,9 @@
     "readable": 10
    },
    "fare": {
-    "usd": 740,
+    "usd": 529,
     "from": "NYC",
-    "ageHours": 30,
+    "ageHours": 1,
     "pays": false
    }
   },
@@ -701,7 +702,7 @@
     "firstReadable": 12
    },
    "events": {
-    "week": 42,
+    "week": 37,
     "meetups": 0,
     "source": "Ticketmaster",
     "cityToday": null,
@@ -720,9 +721,9 @@
     "readable": 40
    },
    "fare": {
-    "usd": 830,
+    "usd": 1025,
     "from": "NYC",
-    "ageHours": 82,
+    "ageHours": 19,
     "pays": false
    }
   }
