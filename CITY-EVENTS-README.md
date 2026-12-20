@@ -37,9 +37,28 @@ neighbours on the same clock (Switzerland, Belgium, Luxembourg, Monaco).
   whether it is booked (`r`), and the agenda it came from (`ag`). No picture is kept.
 
 The hours are true moments in the source, written here as the hour on the wall in Paris. The rows carry no kind in
-the source: one of the agenda's own keywords names it where the word says one thing, a ticket seller's row is a
-`show`, and a thing with no kind is `other`. The booking link is the one the agenda gives; a ticket seller's is a
-tracking link that pays its publisher.
+the source: one of the agenda's own keywords names it where the word says one thing, a ticket seller's row is
+what its seller and its title say (below), and a thing with no kind is `other`. The booking link is the one the
+agenda gives; a ticket seller's is a tracking link that pays its publisher.
+
+## What a ticket seller's row is
+
+Three agendas are ticket sellers' (Fnac Spectacles, Shotgun, Seeticket: 2,649 of 8,414 records on 2026-12-20).
+Their rows carry no kind, and until that day each was called a `show`. Forty read at random: 30 were shows; 10
+were not (dated tickets to parks, exhibitions, club nights), and a basketball game was a "Show" in the app. Now,
+where the row's keywords name no kind, in this order:
+
+| Kind | The row says so by | Read on that day's feed |
+|---|---|---|
+| `night` | its seller: every row of Shotgun, which sells nights out | 20 of 20 at random: club nights, parties, DJ sets (166 rows) |
+| `sport` | its title names a sport or a club's season ("Saison 2026/2027"), or the words under it speak of the match | all 46: every one a game or a club's season |
+| `expo` | its title says exhibition or permanent collection, or its place's own name begins "Musée" | all 30: 27 true; two operas played in a museum and a family workshop are not |
+| `leisure` | its title says ticket, pass, "daté" or entry | all 137: parks, an aquarium, a light trail, a wax museum; an exhibition sold as a "billet simple" lands here |
+| `show` | nothing above | 38 of 40 at random: plays, comedy, concerts; a fight night and a workshop were not (2,262 rows) |
+
+A place's name is not read for a sport, a ticket or an exhibition's word: a show at "Arena Futuroscope" or at a
+"Parc des Expositions" is a show. A title's "Date" is not "daté". What this cannot do: tell a game whose title is
+two towns and whose words say nothing of a match; it stays a `show`.
 
 ## The files of a city
 

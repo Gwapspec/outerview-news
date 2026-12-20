@@ -22,7 +22,8 @@ anywhere else (Martinique, London) is left out and counted: its wall is another.
 
 What this cannot do: know a thing was cancelled after the read, say whether what an agenda wrote is true, or rank by
 how good a thing is. The rows carry no kind: one of the agenda's own keywords names it where the word is plain, a
-ticket seller's row is a show, and nothing finer is guessed (a thing with no kind is 'other' and gets no word). A picture is not kept at all.
+ticket seller's row is what its seller and its title's own words say (seller_kind, each word read before it was
+kept), and nothing finer is guessed (a thing with no kind is 'other' and gets no word). A picture is not kept at all.
 
     python3 -I cityevents.py            # runs this after the cities, into the same $EVENTS_OUT
 """
@@ -55,7 +56,7 @@ LEFT_OUT = {
     '734718': 'a test list',                   # TEST Loiret - Tourinsoft
     '38495884': 'job-centre sessions',         # Mes événements France Travail
 }
-# Agendas of ticket sellers: a place is bought, so the thing is booked, and with no plainer word it is a show.
+# Agendas of ticket sellers: a place is bought, so the thing is booked. What it is: seller_kind, below.
 TICKETS = {'1681273', '9969608', '9364747'}   # Fnac Spectacles, Shotgun, Seeticket
 
 # An agenda's own keyword, in our kinds: only words that say one thing.
@@ -151,6 +152,40 @@ def reserve_of(cond, ticketed):
     return 'should' if SHOULD.search(c) else ''
 
 
+# A ticket seller's row names no kind of ours (8 of the 2,649 in the feed of 2026-12-20 had a keyword we read). Until
+# that day every such row was called a show. Forty read at random: 30 were; 10 were not (dated tickets to parks,
+# exhibitions, club nights), and a basketball game showed on Home as "Show". What a seller's row is, from the seller
+# and the title's own plain words; each word was read on that day's feed before it was kept:
+#   night    every row of Shotgun, which sells nights out (20 of 20 read: club nights, parties, DJ sets)
+#   sport    the title names a sport or a club's season, or the words under it speak of the match (all 46 read)
+#   expo     the title says exhibition or permanent collection, or the place's own name begins "Musée" (27 of all
+#            30: two operas played in a museum and a family workshop are the misses)
+#   leisure  the title says ticket, pass, "daté" or entry (parks, an aquarium, a light trail, a wax museum: all 137;
+#            an exhibition sold as a "billet simple" lands here too)
+#   show     the rest (38 of 40 read: plays, comedy, concerts; a fight night and a workshop were the misses)
+# The place's name is not read for the last three: a show at "Arena Futuroscope" or "Parc des Expositions" is a
+# show, and a title's "Date" is not "daté".
+NIGHT_SELLERS = {'9969608'}   # Shotgun
+SPORT_TITLE = re.compile(r'\b(basket|basketball|rugby|handball|hockey|volley|volleyball|football)\b|saison 20\d\d ?/ ?20\d\d', re.I)
+SPORT_ABOUT = re.compile(r'd[ée]but du match|coup d.envoi', re.I)
+EXPO_TITLE = re.compile(r'\bexpositions?\b|\bcollections? permanentes?\b', re.I)
+EXPO_PLACE = re.compile(r'^\s*mus[ée]e\b', re.I)
+ENTRY_TITLE = re.compile(r'\bbillets?\b|\bpass\b|\bdatée?s?\b|^entr[ée]e\b|\bentr[ée]e (simple|libre)\b', re.I)
+
+
+def seller_kind(agenda, title, place, about):
+    """The one kind of a ticket seller's row whose keywords name none."""
+    if agenda in NIGHT_SELLERS:
+        return 'night'
+    if SPORT_TITLE.search(title) or SPORT_ABOUT.search(about[:300]):
+        return 'sport'
+    if EXPO_TITLE.search(title) or EXPO_PLACE.search(place):
+        return 'expo'
+    if ENTRY_TITLE.search(title):
+        return 'leisure'
+    return 'show'
+
+
 def event_of(r, area, first_day, last_day):
     """One of the feed's records as ours, or None with the reason: (event, None) or (None, 'why')."""
     agenda = str(r.get('originagenda_uid') or '')
@@ -196,7 +231,7 @@ def event_of(r, area, first_day, last_day):
         if k and k not in kinds:
             kinds.append(k)
     if ticketed and not kinds:
-        kinds = ['show']
+        kinds = [seller_kind(agenda, title, str(r.get('location_name') or ''), str(r.get('description_fr') or ''))]
     kinds.sort(key=KIND_ORDER.index)
     if not kinds:
         kinds = ['other']   # the agenda names no kind: the row gets no word, never a guessed one

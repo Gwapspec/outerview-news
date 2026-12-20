@@ -44,7 +44,8 @@ MIN_RECORDS = 50  # fewer than this from a big city's calendar is a broken read:
 SAME_M = 150      # two listings this near, at the same hour, under one name, are one thing listed twice
 
 # The city's tags, in our few kinds. A thing's first kind, in KIND_ORDER, is the word its row says. 'show' is a ticket
-# seller's row with no plainer word; 'other' is a row whose source names no kind: it gets no word at all.
+# seller's row whose title says nothing plainer (areaevents.py, seller_kind); 'other' is a row whose source names no
+# kind: it gets no word at all.
 KIND_ORDER = ['music', 'theatre', 'dance', 'comedy', 'circus', 'film', 'expo', 'festival', 'walk', 'talk', 'workshop',
               'sport', 'food', 'fair', 'night', 'nature', 'kids', 'show', 'community', 'leisure', 'other']
 PARIS_TAGS = {

@@ -8,7 +8,7 @@ import unittest
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from areaevents import AREAS, DAY_CAP, LEFT_OUT, REACH_KM, build, cell_of, cells_of, centre_of, day_of, event_of, local, on_day, price_of, reserve_of  # noqa: E402
+from areaevents import AREAS, DAY_CAP, LEFT_OUT, REACH_KM, build, cell_of, cells_of, centre_of, day_of, event_of, local, on_day, price_of, reserve_of, seller_kind  # noqa: E402
 from cityevents import KIND_ORDER, km, name_words, one_each, one_thing  # noqa: E402
 
 OA = AREAS[0]
@@ -86,6 +86,37 @@ class Words(unittest.TestCase):
 
 
 class Event(unittest.TestCase):
+    def test_what_a_ticket_sellers_row_is(self):
+        """Each case is a row of the feed of 2026-12-20, as its seller wrote it."""
+        fnac, shotgun, seetickets = '1681273', '9969608', '9364747'
+        for want, agenda, title, place, about in (
+            ('night', shotgun, 'X-MAS PARTY - SAMEDI 19/12/2026', 'Les Tanzmatten', ''),
+            ('sport', seetickets, 'LDLC ASVEL - NANTERRE', 'Astroballe', '[b]Betclic ELITE[/b] [b]Ouverture des portes[/b] : 1H30 avant le début du match'),
+            ('sport', fnac, 'Lou Rugby - Saison 2026/2027', 'Matmut Stadium', ''),
+            ('sport', fnac, 'CHAMPAGNE BASKET/ NANTES', 'Palais des sports Pierre de Coubertin', ''),
+            ('expo', fnac, 'Exposition Belmondo, le Magnifique - Visite Guidée', 'La Cinémathèque française', ''),
+            ('expo', fnac, 'Éternel Tintoret', 'Musée Jacquemart-André', ''),
+            ('expo', fnac, 'Collection Permanente - Musée de la Musique', 'Cité de la Musique', ''),
+            ('leisure', fnac, 'Disneyland Paris 1 Jour - 2 Parcs Daté', 'Disneyland Paris', ''),
+            ('leisure', fnac, 'Parc Astérix - Billet Futé', 'Parc Astérix', ''),
+            ('leisure', fnac, "Jardin d'Acclimatation - Pass Daté", "Jardin d'Acclimatation", ''),
+            ('leisure', fnac, "Entrée - Cité de l'Economie", 'Citéco', ''),
+            ('show', fnac, 'Guignol et les lutins', 'Théâtre La Maison de Guignol', 'Un spectacle de saison.'),
+            # A place's name is not a title's word, and "Date" is not "daté".
+            ('show', fnac, 'Ovo - Cirque du Soleil - Tournée', 'Arena Futuroscope', ''),
+            ('show', fnac, 'Terre des Tolawa', 'PARC DES EXPOSITIONS', ''),
+            ('show', seetickets, 'Chants de Noël', 'Auditorium du Musée', ''),
+            ('show', fnac, 'Blind Date - Théâtre Saint-Georges, Paris', 'Théâtre Saint-Georges', ''),
+            ('show', fnac, "Simon Noëns - Dernières Dates Avant l'Olympia", 'Le Spotlight', ''),
+            ('show', fnac, 'Cabaret Cirque Acte IX Repas Spectacle', 'CHAPITEAU BAROQUE', 'Un match de football imaginaire, plus loin dans la soirée.' * 10),
+        ):
+            self.assertEqual(seller_kind(agenda, title, place, about), want, title)
+        # In a row: the seller's word; a keyword of ours comes first; another agenda's row with no keyword has no word.
+        self.assertEqual(ev(rec(1, title='LDLC ASVEL - Saison 2026/2027'))[0]['k'], ['sport'])
+        self.assertEqual(ev(rec(2, title='Phantom : ORGANÏK', agenda='9969608'))[0]['k'], ['night'])
+        self.assertEqual(ev(rec(3, title='OpenMic', agenda='9969608', keywords=['jazz']))[0]['k'], ['music'])
+        self.assertEqual(ev(rec(4, title='Disneyland Paris - Billet Daté 2 Jours / 2 Parcs', agenda='55'))[0]['k'], ['other'])
+
     def test_a_ticket_sellers_show(self):
         e, why = ev(rec(7))
         self.assertIsNone(why)
