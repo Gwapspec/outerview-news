@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """python3 -I test_cityevents.py   A city's own calendar, read by its wall clock and kept by day (cityevents.py)."""
+import collections
 import datetime as dt
 import os
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cityevents import DAY_CAP, FEEDS, KIND_ORDER, build, day_file, event_of, hours_of, in_turn, on_day, plain, wall  # noqa: E402
+from cityevents import DAY_CAP, FEEDS, KIND_ORDER, build, day_file, event_of, hours_of, in_turn, left_of, on_day, plain, through_the_day, wall  # noqa: E402
 
 PARIS = FEEDS[0]
 NOW = dt.datetime(2026, 12, 20, 5, 30, tzinfo=dt.timezone.utc)  # 06:30 in Paris
@@ -97,7 +98,39 @@ class Day(unittest.TestCase):
         e, _ = event_of(rec(3, start='2026-12-01T10:00:00+00:00', end='2026-12-30T18:00:00+00:00',
                             occ='2026-12-27T14:00:00+02:00_2026-12-27T18:00:00+02:00;2026-12-27T19:00:00+02:00_2026-12-27T20:00:00+02:00;2026-12-30T14:00:00+02:00_2026-12-30T18:00:00+02:00'), PARIS)
         self.assertIsNone(on_day(e, '2026-12-26'))
-        self.assertEqual(on_day(e, '2026-12-27'), {'s': '14:00', 'e': '18:00', 'more': 1})
+        self.assertEqual(on_day(e, '2026-12-27'), {'s': '14:00', 'e': '18:00', 'more': 1, 's2': '19:00', 'e2': '20:00'})
+        # Today, by the clock of the run: an hour already over is not counted; the evening's is the row by the evening.
+        self.assertEqual(on_day(e, '2026-12-27', '13:20'), {'s': '14:00', 'e': '18:00', 'more': 1, 's2': '19:00', 'e2': '20:00'})
+        self.assertEqual(on_day(e, '2026-12-27', '17:59'), {'s': '14:00', 'e': '18:00', 'more': 1, 's2': '19:00', 'e2': '20:00'})  # still on
+        self.assertEqual(on_day(e, '2026-12-27', '18:00'), {'s': '19:00', 'e': '20:00', 'more': 0})
+        self.assertIsNone(on_day(e, '2026-12-27', '20:00'))  # all of its hours are over: not on any more today
+        self.assertEqual(on_day(e, '2026-12-30', ''), {'s': '14:00', 'e': '18:00', 'more': 0})
+
+    def test_what_is_left_of_a_day(self):
+        hours = [('d', '09:00', '10:00', False), ('d', '11:00', '', False), ('d', '23:30', '06:30', False), ('d', '', '', True)]
+        self.assertEqual(left_of(hours, ''), hours)  # a day still to come: all of it
+        self.assertEqual(left_of(hours, '09:59'), hours)
+        self.assertEqual(left_of(hours, '10:00'), hours[1:])
+        self.assertEqual(left_of(hours, '13:59'), hours[1:])  # no end: three hours from its start
+        self.assertEqual(left_of(hours, '14:00'), hours[2:])
+        self.assertEqual(left_of(hours, '23:59'), hours[2:])  # an end after midnight is not over; the whole day stays
+
+    def test_a_busy_day_is_spread_through_the_day(self):
+        # 300 in the morning, 100 in the afternoon, 100 in the evening: by hour alone the forty kept were the morning's.
+        rows = [{'id': f'a{i:03d}', 'k': ['show'], 's': f'{9 + i % 3:02d}:00'} for i in range(300)]
+        rows += [{'id': f'b{i:03d}', 'k': ['show' if i % 2 else 'music'], 's': f'{14 + i % 3:02d}:30'} for i in range(100)]
+        rows += [{'id': f'c{i:03d}', 'k': ['show' if i % 2 else 'theatre'], 's': f'{19 + i % 3:02d}:00'} for i in range(100)]
+        got = through_the_day(rows, 40)
+        parts = [sum(1 for r in got if lo <= r['s'] < hi) for lo, hi in (('00:00', '12:00'), ('12:00', '17:00'), ('17:00', '24:00'))]
+        self.assertEqual(parts, [10, 10, 20])  # half the evening's, a quarter each the afternoon's and the morning's
+        self.assertEqual({r['k'][0] for r in got if r['s'] >= '17:00'}, {'show', 'theatre'})  # and in turn by kind within
+        self.assertEqual(sorted(collections.Counter(r['s'][:2] for r in got if r['s'] >= '17:00').items()), [('19', 7), ('20', 7), ('21', 6)])  # each hour of it in turn
+        self.assertEqual(through_the_day(list(reversed(rows)), 40), got)  # the same whatever the feed's order
+        # A part of the day with little leaves its room to the others; few rows are all kept.
+        few = rows[:300] + rows[400:403]
+        self.assertEqual(len([r for r in through_the_day(few, 40) if r['s'] >= '17:00']), 3)
+        self.assertEqual(len(through_the_day(few, 40)), 40)
+        self.assertEqual(len(through_the_day(rows[:7], 40)), 7)
 
     def test_in_turn_no_kind_fills_the_list(self):
         rows = [{'id': str(i), 'k': ['music'], 's': f'{10 + i % 10}:00'} for i in range(30)] + [{'id': f't{i}', 'k': ['theatre'], 's': '20:00'} for i in range(3)]

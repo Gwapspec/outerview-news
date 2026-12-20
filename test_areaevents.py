@@ -137,7 +137,10 @@ class Event(unittest.TestCase):
              {'begin': '2026-12-20T15:00:00+01:00', 'end': '2026-12-20T17:00:00+01:00', 'availability': [{'status': 'available'}]},
              {'begin': '2026-12-21T15:00:00+01:00', 'end': '2026-12-21T17:00:00+01:00', 'availability': [{'status': 'soldOut'}]}]
         e, _ = ev(rec(1, timings=t))
-        self.assertEqual(on_day(e, '2026-12-20'), {'s': '11:00', 'e': '13:00', 'more': 1, 'so': False})  # one hour of the day is still open
+        self.assertEqual(on_day(e, '2026-12-20'), {'s': '11:00', 'e': '13:00', 'more': 1, 'so': False, 's2': '15:00', 'e2': '17:00'})  # one hour of the day is still open
+        # By the clock of an afternoon's run the sold-out morning is over: the day's row is the afternoon's, with seats.
+        self.assertEqual(on_day(e, '2026-12-20', '13:20'), {'s': '15:00', 'e': '17:00', 'more': 0, 'so': False})
+        self.assertIsNone(on_day(e, '2026-12-20', '19:20'))
         self.assertEqual(on_day(e, '2026-12-21'), {'s': '15:00', 'e': '17:00', 'more': 0, 'so': True})
         self.assertIsNone(on_day(e, '2026-12-22'))
         full, _ = ev(rec(2, status=5))  # the agenda says the whole thing is full
@@ -156,6 +159,18 @@ class Files(unittest.TestCase):
         self.assertEqual(sum(d['by'].values()), 150)
         self.assertEqual({r['k'][0] for r in d['events']}, {'music', 'show', 'other'})  # taken in turn: no kind fills the list
         self.assertIsNone(day_of(events, '2026-12-25'))
+
+    def test_a_busy_day_keeps_its_evening(self):
+        def at(i, hh):
+            return [{'begin': f'2026-12-20T{hh:02d}:00:00+01:00', 'end': f'2026-12-20T{hh + 2:02d}:00:00+01:00'}]
+        events = [ev(rec(i, agenda='1681273', timings=at(i, 9 + i % 3)))[0] for i in range(1, 301)] + [ev(rec(i, agenda='1681273', timings=at(i, 19 + i % 2)))[0] for i in range(301, 401)]
+        d = day_of(events, '2026-12-20')
+        self.assertEqual((d['n'], len(d['events'])), (400, DAY_CAP))
+        self.assertGreaterEqual(len([r for r in d['events'] if r['s'] >= '17:00']), DAY_CAP // 2 - 1)  # by hour alone: none
+        # By the evening's run the morning is over: the day counts and keeps what is still ahead.
+        late = day_of(events, '2026-12-20', '19:20')
+        self.assertEqual((late['n'], len(late['events'])), (100, DAY_CAP))
+        self.assertTrue(all(r['s'] >= '19:00' for r in late['events']))
 
     def test_the_files_of_a_run(self):
         records = [rec(1), rec(2, agenda='8276243'), rec(3, lat=47.2184, lon=-1.5536, agenda='55', keywords=['exposition'], cond='Entrée libre'), rec(1)]

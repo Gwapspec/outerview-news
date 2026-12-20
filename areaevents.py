@@ -38,7 +38,7 @@ import urllib.request
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cityevents import DAYS, KIND_ORDER, UA, in_turn, km, plain  # noqa: E402
+from cityevents import DAYS, KIND_ORDER, UA, in_turn, km, left_of, next_hour, plain, through_the_day  # noqa: E402
 
 CELL_LAT, CELL_LNG = 0.2, 0.3   # a square: about 22 km north to south, 21 to 25 km east to west in France
 REACH_KM = 30      # a square's file holds what is this near its centre
@@ -233,29 +233,32 @@ def event_of(r, area, first_day, last_day):
     return e, None
 
 
-def on_day(e, day):
+def on_day(e, day, after=''):
     """How the thing stands on `day`: None (not on), or {s, e, more, so}: its first hour that day, how many more
-    it has, and whether every hour of that day is sold out; s '' when it has no hour (the whole day)."""
-    todays = [h for h in e['hours'] if h[0] == day]
+    it has (and s2, e2: the next one), and whether every hour of that day is sold out; s '' when it has no hour
+    (the whole day). `after` is the place's clock when the day is today: hours already over are not counted."""
+    todays = left_of([h for h in e['hours'] if h[0] == day], after)
     if not todays:
         return None
     timed = [h for h in todays if not h[3]]
     sold = all(h[4] for h in todays)
     if not timed:
         return {'s': '', 'e': '', 'more': 0, 'so': sold}
-    return {'s': timed[0][1], 'e': timed[0][2], 'more': len(timed) - 1, 'so': sold}
+    return {'s': timed[0][1], 'e': timed[0][2], 'more': len(timed) - 1, 'so': sold, **next_hour(timed)}
 
 
 def row_of(e, st):
     return {'id': e['id'], 't': e['t'], 'k': e['k'], **({'s': st['s'], 'e': st['e']} if st['s'] else {'to': e['to']}), **({'more': st['more']} if st['more'] else {}),
+            **({'s2': st['s2'], 'e2': st['e2']} if st.get('s2') else {}),
             'v': e['v'], 'la': e['la'], 'lo': e['lo'], 'p': e['p'], **({'so': 1} if st['so'] else {})}   # its page's address is in its own file
 
 
-def day_of(events, day):
-    """One day of one square: every thing on that day counted, DAY_CAP of them kept. None when nothing is on."""
+def day_of(events, day, after=''):
+    """One day of one square: every thing on that day counted, DAY_CAP of them kept. None when nothing is on.
+    `after`: see on_day."""
     timed, running = [], []
     for e in events:
-        st = on_day(e, day)
+        st = on_day(e, day, after)
         if st:
             (timed if st['s'] else running).append(row_of(e, st))
     if not timed and not running:
@@ -264,7 +267,7 @@ def day_of(events, day):
     for r in timed + running:
         by[r['k'][0]] = by.get(r['k'][0], 0) + 1
     room_timed = max(TIMED_SHARE, DAY_CAP - len(running))
-    kept_timed = in_turn(timed, lambda r: (r['s'], r['id']), min(room_timed, DAY_CAP))
+    kept_timed = through_the_day(timed, min(room_timed, DAY_CAP))
     kept_running = in_turn(running, lambda r: (r['to'], r['id']), DAY_CAP - len(kept_timed))
     kept_timed.sort(key=lambda r: (r['s'], r['id']))
     kept_running.sort(key=lambda r: (r['to'], r['id']))
@@ -282,6 +285,7 @@ def build(records, area, now):
     """Every file of one area: {path: object}, with what was left out and why in its index."""
     read = now.astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     today = now.astimezone(ZoneInfo(area['tz'])).date()
+    clock = now.astimezone(ZoneInfo(area['tz'])).strftime('%H:%M')
     days = [(today + dt.timedelta(days=i)).isoformat() for i in range(DAYS)]
     events, left, seen, agendas = [], {}, set(), set()
     for r in records:
@@ -303,7 +307,7 @@ def build(records, area, now):
     for (iy, ix), there in sorted(squares.items()):
         out = {}
         for day in days:
-            d = day_of(there, day)
+            d = day_of(there, day, clock if day == days[0] else '')
             if d:
                 out[day] = d
                 kept.update(r['id'] for r in d['events'])

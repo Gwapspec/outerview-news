@@ -164,17 +164,48 @@ def event_of(r, feed):
     return e, None
 
 
-def on_day(e, day):
+def mins(hhmm):
+    return int(hhmm[:2]) * 60 + int(hhmm[3:5])
+
+
+def left_of(todays, after):
+    """Of one day's hours, those not over at `after` ('HH:MM' on the place's clock; '' for a day still to come).
+    An hour with no end is over three hours after it starts; an end at or before its start is after midnight."""
+    if not after:
+        return todays
+    a, out = mins(after), []
+    for h in todays:
+        if h[3]:
+            out.append(h)   # the whole day
+            continue
+        s = mins(h[1])
+        e = mins(h[2]) if h[2] else s + 180
+        if h[2] and e <= s:
+            e += 1440
+        if e > a:
+            out.append(h)
+    return out
+
+
+def next_hour(timed):
+    """The hour after the first, for the app to fall to when the first is over before the next run."""
+    return {'s2': timed[1][1], 'e2': timed[1][2]} if len(timed) > 1 else {}
+
+
+def on_day(e, day, after=''):
     """How the thing stands on `day`: None (not on), or {s, e, more}: its first hour that day and how many more
-    hours it has that day; s '' when it has no hour (it runs all day, or the feed gives its run only)."""
+    hours it has that day (and s2, e2: the next one); s '' when it has no hour (it runs all day, or the feed gives
+    its run only). `after` is the place's clock when the day is today: hours already over are not counted, so a
+    show with an afternoon and an evening hour is the evening's row by the evening's run, and a thing whose hours
+    are all over is not on any more."""
     if e['hours']:
-        todays = [h for h in e['hours'] if h[0] == day]
+        todays = left_of([h for h in e['hours'] if h[0] == day], after)
         if not todays:
             return None
         timed = [h for h in todays if not h[3]]
         if not timed:
             return {'s': '', 'e': '', 'more': 0}
-        return {'s': timed[0][1], 'e': timed[0][2], 'more': len(timed) - 1}
+        return {'s': timed[0][1], 'e': timed[0][2], 'more': len(timed) - 1, **next_hour(timed)}
     return {'s': '', 'e': '', 'more': 0} if e['from'] <= day <= e['to'] else None
 
 
@@ -195,14 +226,39 @@ def in_turn(rows, key, room):
     return out
 
 
-def day_file(events, day, feed, read):
-    """The day's file: every thing on that day counted, DAY_CAP of them kept."""
+def through_the_day(rows, room):
+    """At most `room` rows with an hour, spread over the day: in turn the evening's (from 17:00), the afternoon's,
+    the evening's again, the morning's; within a part of the day in turn from each of its hours, and within an hour
+    in turn from each kind. (Taken by hour alone a busy day's rows were the morning's: near Paris on 2026-12-20,
+    175 of 539 things began in the evening and 2 of the 60 kept did.)"""
+    hours = {}
+    for r in rows:
+        hours.setdefault(r['s'][:2], []).append(r)
+    parts = {'eve': [], 'aft': [], 'am': []}
+    for hh in sorted(hours):
+        parts['eve' if hh >= '17' else 'aft' if hh >= '12' else 'am'].append(in_turn(hours[hh], lambda r: (r['s'], r['id']), len(hours[hh])))
+    for k, lists in parts.items():   # each part of the day as one list: an hour at a time, round and round
+        one = []
+        while any(lists):
+            one.extend(l.pop(0) for l in lists if l)
+        parts[k] = one
+    out = []
+    while len(out) < room and any(parts.values()):
+        for k in ('eve', 'aft', 'eve', 'am'):
+            if len(out) < room and parts[k]:
+                out.append(parts[k].pop(0))
+    return out
+
+
+def day_file(events, day, feed, read, after=''):
+    """The day's file: every thing on that day counted, DAY_CAP of them kept. `after`: see on_day."""
     timed, running = [], []
     for e in events:
-        st = on_day(e, day)
+        st = on_day(e, day, after)
         if not st:
             continue
         row = {'id': e['id'], 't': e['t'], 'k': e['k'], **({'s': st['s'], 'e': st['e']} if st['s'] else {'to': e['to']}), **({'more': st['more']} if st['more'] else {}),
+               **({'s2': st['s2'], 'e2': st['e2']} if st.get('s2') else {}),
                'v': e['v'], 'la': e['la'], 'lo': e['lo'], 'p': e['p'], 'u': e['u']}
         (timed if st['s'] else running).append(row)
     n_timed, n_running = len(timed), len(running)
@@ -210,7 +266,7 @@ def day_file(events, day, feed, read):
     for r in timed + running:
         by[r['k'][0]] = by.get(r['k'][0], 0) + 1
     room_timed = max(TIMED_SHARE, DAY_CAP - n_running)
-    kept_timed = in_turn(timed, lambda r: (r['s'], r['id']), min(room_timed, DAY_CAP))
+    kept_timed = through_the_day(timed, min(room_timed, DAY_CAP))
     kept_running = in_turn(running, lambda r: (r['to'], r['id']), DAY_CAP - len(kept_timed))
     kept_timed.sort(key=lambda r: (r['s'], r['id']))
     kept_running.sort(key=lambda r: (r['to'], r['id']))
@@ -229,6 +285,7 @@ def build(records, feed, now):
     """Every file of one city: {path: object}, and what was left out and why."""
     read = now.astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     today = now.astimezone(ZoneInfo(feed['tz'])).date()
+    clock = now.astimezone(ZoneInfo(feed['tz'])).strftime('%H:%M')
     days = [(today + dt.timedelta(days=i)).isoformat() for i in range(DAYS)]
     events, left = [], {}
     seen = set()
@@ -244,7 +301,7 @@ def build(records, feed, now):
     files, kept = {}, set()
     counts = {}
     for day in days:
-        f = day_file(events, day, feed, read)
+        f = day_file(events, day, feed, read, clock if day == days[0] else '')
         files[f"{feed['city']}/{day}.json"] = f
         counts[day] = {'n': f['n'], 'timed': f['timed']}
         kept.update(r['id'] for r in f['events'])

@@ -29,9 +29,9 @@ neighbours on the same clock (Switzerland, Belgium, Luxembourg, Monaco).
   was left out and why.
 - `fr/openagenda/c/<iy>_<ix>.json`: one square of the map (0.2° north to south, 0.3° east to west;
   `iy = floor((lat + 90) * 5)`, `ix = floor((lng + 180) * 10 / 3)`). `days` holds, for each day with something on,
-  the things within 30 km of the square's centre: `n` is how many there were, `events` keeps at most 60, taken in
-  turn from each kind. A thing is written in every square it is near. `so: 1` means every hour of that day is sold
-  out.
+  the things within 30 km of the square's centre: `n` is how many there were, `events` keeps at most 60, spread
+  through the day (see "A day's rows" below). A thing is written in every square it is near. `so: 1` means every
+  hour of that day is sold out.
 - `fr/openagenda/e/<id>.json`: one thing: its hours in the window (`so: 1` on a sold-out hour), its words, the
   agenda's line on conditions (`pd`), its place, its page on openagenda.com (`u`), the agenda's booking link (`b`),
   whether it is booked (`r`), and the agenda it came from (`ag`). No picture is kept.
@@ -46,12 +46,24 @@ tracking link that pays its publisher.
 - `index.json`: the cities and when each was read.
 - `<cc>/<city>/index.json`: the city, when it was read, how many things are on each day, what was left out and why.
 - `<cc>/<city>/<day>.json`: the things on that day on the city's own clock. `n` is how many there were; `events`
-  keeps at most 120 of them, taken in turn from each kind: first the ones with an hour (`s`, `e`: local time; `more`:
-  how many more hours that day), then the ones that run for days (`to`: their last day). `u` is the thing's page at
-  the source.
+  keeps at most 120 of them: first the ones with an hour (`s`, `e`: local time; `more`: how many more hours that
+  day; `s2`, `e2`: the next of them), then the ones that run for days (`to`: their last day). `u` is the thing's
+  page at the source.
 - `<cc>/<city>/e/<id>.json`: one thing: its hours in the window, its words (`x`), its price line (`pd`), its place,
   its page at the source (`u`), the link the source gives for booking or more (`b`), whether it must be booked (`r`:
   must, should, or empty), its picture and the picture's credit (`img`, `ic`).
+
+## A day's rows
+
+Today is written by the clock of the run (four runs a day): an hour already over is not counted, so a show with an
+afternoon and an evening hour is the evening's row by the evening's run, a thing whose hours are all over is not on
+any more, and `n` is what is still on or ahead. The days after are whole.
+
+A busy day keeps a part of its rows. They are spread through the day: in turn the evening's (from 17:00), the
+afternoon's, the evening's again, the morning's; within a part of the day in turn from each of its hours; within an
+hour in turn from each kind. (Taken by hour alone, a busy day's rows were all the morning's: near Paris on
+2026-12-20, 175 of 539 things began in the evening and 2 of the 60 kept did.) The things that run for days with no
+hour are taken in turn from each kind, the one that ends first leading.
 
 Kinds (`k`): music, theatre, dance, comedy, circus, film, expo, festival, walk, talk, workshop, sport, food, fair,
 night, nature, kids, show, community, leisure, other. Price (`p`): free, paid, cond (free on a condition), or empty.
