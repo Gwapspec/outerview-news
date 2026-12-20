@@ -138,8 +138,8 @@ class Day(unittest.TestCase):
         self.assertEqual([r['k'][0] for r in got], ['music', 'theatre', 'music', 'theatre', 'music', 'theatre', 'music', 'music'])
 
     def test_a_day_keeps_its_cap_and_counts_all(self):
-        recs = [rec(i, occ=f'2026-12-27T{10 + i % 12:02d}:00:00+02:00_2026-12-27T{11 + i % 12:02d}:00:00+02:00') for i in range(150)]
-        recs += [rec(1000 + i, tags='Expo', start='2026-11-01T00:00:00+00:00', end=f'2027-01-{1 + i % 28:02d}T23:59:59+00:00', occ=None) for i in range(90)]
+        recs = [rec(i, title=f'Concert {i}', occ=f'2026-12-27T{10 + i % 12:02d}:00:00+02:00_2026-12-27T{11 + i % 12:02d}:00:00+02:00') for i in range(150)]
+        recs += [rec(1000 + i, title=f'Exposition {i}', tags='Expo', start='2026-11-01T00:00:00+00:00', end=f'2027-01-{1 + i % 28:02d}T23:59:59+00:00', occ=None) for i in range(90)]
         events = [event_of(r, PARIS)[0] for r in recs]
         f = day_file(events, '2026-12-27', PARIS, '2026-12-20T05:30:00Z')
         self.assertEqual((f['n'], f['timed'], f['by']), (240, 150, {'expo': 90, 'music': 150}))
@@ -153,10 +153,18 @@ class Day(unittest.TestCase):
         self.assertEqual(again['events'], f['events'])  # the same whatever the feed's order
 
     def test_few_with_an_hour_leave_their_room(self):
-        recs = [rec(i) for i in range(5)] + [rec(1000 + i, tags='Expo', start='2026-11-01T00:00:00+00:00', end='2027-01-31T23:59:59+00:00', occ=None) for i in range(200)]
+        recs = [rec(i, title=f'Concert {i}') for i in range(5)] + [rec(1000 + i, title=f'Exposition {i}', tags='Expo', start='2026-11-01T00:00:00+00:00', end='2027-01-31T23:59:59+00:00', occ=None) for i in range(200)]
         f = day_file([event_of(r, PARIS)[0] for r in recs], '2026-12-27', PARIS, 'x')
         self.assertEqual(len([r for r in f['events'] if 's' in r]), 5)
         self.assertEqual(len(f['events']), DAY_CAP)
+
+
+    def test_a_thing_listed_twice_is_one_row_and_is_counted_once(self):
+        # As in the city's own calendar on 2026-12-20: one play written twice, with and without its quotation marks.
+        recs = [rec(1, title='« La Grâce de la Tortue » ou comment je suis resté'), rec(2, title='La Grâce de la tortue ou comment je suis resté'), rec(3, title='Autre chose')]
+        f = day_file([event_of(r, PARIS)[0] for r in recs], '2026-12-27', PARIS, 'x')
+        self.assertEqual(([r['id'] for r in f['events']], f['n'], f['twice']), (['1', '3'], 2, 1))
+        self.assertNotIn('twice', day_file([event_of(rec(1), PARIS)[0]], '2026-12-27', PARIS, 'x'))
 
 
 class Build(unittest.TestCase):

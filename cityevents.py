@@ -29,6 +29,7 @@ import math
 import os
 import re
 import sys
+import unicodedata
 import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo
@@ -40,6 +41,7 @@ DAY_CAP = 120    # things kept for one day
 TIMED_SHARE = 84  # of them, at most this many with an hour (the rest run for days); either side fills the other's room
 MAX_KM = 60      # further from the city's centre than this is another place
 MIN_RECORDS = 50  # fewer than this from a big city's calendar is a broken read: nothing is written
+SAME_M = 150      # two listings this near, at the same hour, under one name, are one thing listed twice
 
 # The city's tags, in our few kinds. A thing's first kind, in KIND_ORDER, is the word its row says. 'show' is a ticket
 # seller's row with no plainer word; 'other' is a row whose source names no kind: it gets no word at all.
@@ -250,6 +252,54 @@ def through_the_day(rows, room):
     return out
 
 
+def name_words(title):
+    """A title's words, for telling two listings of one thing: no case, no accents, no signs. A title in another
+    script has none here, and is only ever the same as its own exact words."""
+    flat = unicodedata.normalize('NFKD', title).encode('ascii', 'ignore').decode().lower()
+    return frozenset(re.sub(r'[^a-z0-9]+', ' ', flat).split())
+
+
+def one_thing(a, b):
+    """Whether two rows of one day are one thing listed twice (read on 2026-12-20: a museum's visit four times in
+    its own agenda, a ballet three times, one show from two ticket sellers; 38 of 324 rows in seven cities). The
+    same hour, or neither has one; within SAME_M metres; and one name: the same words, or, for a thing with an
+    hour, a name of two words or more whose words are all in the other's ("CHANTAL LADESOU", "Chantal Ladesou -
+    Forever"). Two exhibitions of one artist in one gallery share words and are two."""
+    if a.get('s', '') != b.get('s', '') or km(a['la'], a['lo'], b['la'], b['lo']) * 1000 > SAME_M:
+        return False
+    if ' '.join(a['t'].split()).casefold() == ' '.join(b['t'].split()).casefold():
+        return True
+    wa, wb = name_words(a['t']), name_words(b['t'])
+    if not wa or not wb:
+        return False
+    if wa == wb:
+        return True
+    small, big = (wa, wb) if len(wa) <= len(wb) else (wb, wa)
+    return bool(a.get('s')) and len(small) >= 2 and small <= big
+
+
+def one_each(rows, best):
+    """Of a day's rows, one of each thing, and the ids of the listings that went. `best` orders two listings of
+    one thing (the smaller key is kept). A row is compared only with the rows of its own hour."""
+    by_hour, gone = {}, []
+    for r in sorted(rows, key=best):
+        kept = by_hour.setdefault(r.get('s', ''), [])
+        if any(one_thing(r, k) for k in kept):
+            gone.append(r['id'])
+        else:
+            kept.append(r)
+    return [r for hour in by_hour.values() for r in hour], gone
+
+
+def best_listing(by_id):
+    """Which of two listings of one thing is kept: the one with a link to book, then the one whose agenda names
+    its kind, then the one not written all in capitals, then the one that says more about it, then the lower id."""
+    def key(r):
+        e = by_id[r['id']]
+        return (not e.get('b'), r['k'] == ['other'], r['t'].isupper(), -len(e.get('x') or ''), r['id'])
+    return key
+
+
 def day_file(events, day, feed, read, after=''):
     """The day's file: every thing on that day counted, DAY_CAP of them kept. `after`: see on_day."""
     timed, running = [], []
@@ -261,6 +311,9 @@ def day_file(events, day, feed, read, after=''):
                **({'s2': st['s2'], 'e2': st['e2']} if st.get('s2') else {}),
                'v': e['v'], 'la': e['la'], 'lo': e['lo'], 'p': e['p'], 'u': e['u']}
         (timed if st['s'] else running).append(row)
+    best = best_listing({e['id']: e for e in events})
+    timed, twice_t = one_each(timed, best)
+    running, twice_r = one_each(running, best)
     n_timed, n_running = len(timed), len(running)
     by = {}
     for r in timed + running:
@@ -271,6 +324,7 @@ def day_file(events, day, feed, read, after=''):
     kept_timed.sort(key=lambda r: (r['s'], r['id']))
     kept_running.sort(key=lambda r: (r['to'], r['id']))
     return {'city': feed['city'], 'day': day, 'tz': feed['tz'], 'read': read, 'n': n_timed + n_running, 'timed': n_timed, 'by': dict(sorted(by.items())),
+            **({'twice': len(twice_t) + len(twice_r)} if twice_t or twice_r else {}),   # listings of a thing already in the day: not counted, not kept
             'source': feed['source'], 'events': kept_timed + kept_running}
 
 
@@ -303,7 +357,7 @@ def build(records, feed, now):
     for day in days:
         f = day_file(events, day, feed, read, clock if day == days[0] else '')
         files[f"{feed['city']}/{day}.json"] = f
-        counts[day] = {'n': f['n'], 'timed': f['timed']}
+        counts[day] = {'n': f['n'], 'timed': f['timed'], **({'twice': f['twice']} if f.get('twice') else {})}
         kept.update(r['id'] for r in f['events'])
     by_id = {e['id']: e for e in events}
     for i in sorted(kept):

@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from areaevents import AREAS, DAY_CAP, LEFT_OUT, REACH_KM, build, cell_of, cells_of, centre_of, day_of, event_of, local, on_day, price_of, reserve_of  # noqa: E402
-from cityevents import KIND_ORDER, km  # noqa: E402
+from cityevents import KIND_ORDER, km, name_words, one_each, one_thing  # noqa: E402
 
 OA = AREAS[0]
 NOW = dt.datetime(2026, 12, 20, 8, 50, tzinfo=dt.timezone.utc)  # 09:50 in Paris
@@ -153,7 +153,7 @@ class Event(unittest.TestCase):
 
 class Files(unittest.TestCase):
     def test_a_busy_day_keeps_the_cap_and_says_how_many_there_were(self):
-        events = [ev(rec(i, agenda='55' if i % 3 else '1681273', keywords=['concert'] if i % 5 == 0 else None))[0] for i in range(1, 151)]
+        events = [ev(rec(i, title=f'Spectacle {i}', agenda='55' if i % 3 else '1681273', keywords=['concert'] if i % 5 == 0 else None))[0] for i in range(1, 151)]
         d = day_of(events, '2026-12-20')
         self.assertEqual((d['n'], len(d['events'])), (150, DAY_CAP))
         self.assertEqual(sum(d['by'].values()), 150)
@@ -163,7 +163,7 @@ class Files(unittest.TestCase):
     def test_a_busy_day_keeps_its_evening(self):
         def at(i, hh):
             return [{'begin': f'2026-12-20T{hh:02d}:00:00+01:00', 'end': f'2026-12-20T{hh + 2:02d}:00:00+01:00'}]
-        events = [ev(rec(i, agenda='1681273', timings=at(i, 9 + i % 3)))[0] for i in range(1, 301)] + [ev(rec(i, agenda='1681273', timings=at(i, 19 + i % 2)))[0] for i in range(301, 401)]
+        events = [ev(rec(i, title=f'Spectacle {i}', agenda='1681273', timings=at(i, 9 + i % 3)))[0] for i in range(1, 301)] + [ev(rec(i, title=f'Spectacle {i}', agenda='1681273', timings=at(i, 19 + i % 2)))[0] for i in range(301, 401)]
         d = day_of(events, '2026-12-20')
         self.assertEqual((d['n'], len(d['events'])), (400, DAY_CAP))
         self.assertGreaterEqual(len([r for r in d['events'] if r['s'] >= '17:00']), DAY_CAP // 2 - 1)  # by hour alone: none
@@ -172,11 +172,50 @@ class Files(unittest.TestCase):
         self.assertEqual((late['n'], len(late['events'])), (100, DAY_CAP))
         self.assertTrue(all(r['s'] >= '19:00' for r in late['events']))
 
+    def test_a_thing_listed_twice_is_one_row(self):
+        # As read on 2026-12-20: a museum's visit four times in its own agenda; one show from two ticket sellers,
+        # a few metres apart, one in capitals; two exhibitions of one artist in one gallery, which are two.
+        at17 = [{'begin': '2026-12-20T17:00:00+01:00', 'end': '2026-12-20T19:00:00+01:00'}]
+        whole = [{'begin': '2026-12-20T00:00:00+01:00', 'end': '2026-12-20T23:59:00+01:00'}]
+        visit = [ev(rec(i, title='Main dans la main', agenda='55', link='http://no'))[0] for i in (11, 12, 13, 14)]
+        sellers = [ev(rec(21, title='CHANTAL LADESOU', agenda='9364747', timings=at17))[0], ev(rec(22, title='Chantal Ladesou - Forever', agenda='1681273', timings=at17, lat=LYON[0] + 0.0003, lon=LYON[1] + 0.0009))[0]]
+        other_hour = ev(rec(23, title='Chantal Ladesou - Forever', timings=[{'begin': '2026-12-20T20:30:00+01:00', 'end': '2026-12-20T22:00:00+01:00'}]))[0]
+        far = ev(rec(24, title='Chantal Ladesou - Forever', timings=at17, lat=LYON[0] + 0.01))[0]
+        expos = [ev(rec(31, title='Exposition « Endless Landscapes » – Nicolas Clauss', agenda='55', timings=whole))[0], ev(rec(32, title='Exposition « Traverser » – Nicolas Clauss', agenda='55', timings=whole))[0],
+                 ev(rec(33, title='Exposition « Traverser » – Nicolas Clauss', agenda='55', timings=whole))[0]]
+        gone = set()
+        d = day_of(visit + sellers + [other_hour, far] + expos, '2026-12-20', '', gone)
+        self.assertEqual(sorted(r['id'] for r in d['events']), ['11', '22', '23', '24', '31', '32'])
+        self.assertEqual((d['n'], d['twice']), (6, 5))  # counted once, and the five listings that went are said
+        self.assertEqual(gone, {('2026-12-20', i) for i in ('12', '13', '14', '21', '33')})
+        # Of two sellers' listings the one not all in capitals is kept; with a link to book before one without.
+        self.assertEqual([r['t'] for r in d['events'] if r['id'] == '22'], ['Chantal Ladesou - Forever'])
+        booked = day_of([ev(rec(41, title='Le Lac des Cygnes', link='http://no'))[0], ev(rec(42, title='LE LAC DES CYGNES'))[0]], '2026-12-20')
+        self.assertEqual([r['id'] for r in booked['events']], ['42'])
+        self.assertNotIn('twice', day_of([ev(rec(51))[0]], '2026-12-20'))
+
+    def test_what_makes_two_listings_one_thing(self):
+        a = {'id': '1', 't': 'Thomas Wiesel : Société écrans', 's': '20:00', 'la': 47.2184, 'lo': -1.5536}
+        self.assertEqual(name_words('Thomas Wiesel : Société écrans'), frozenset({'thomas', 'wiesel', 'societe', 'ecrans'}))
+        self.assertTrue(one_thing(a, {**a, 'id': '2', 't': 'Thomas Wiesel - Société Ecrans - Tournée'}))  # the shorter name's words are all in the longer's
+        self.assertTrue(one_thing(a, {**a, 'id': '2', 't': 'THOMAS WIESEL'}))
+        self.assertFalse(one_thing(a, {**a, 'id': '2', 't': 'Thomas'}))  # one word is not a name to merge on
+        self.assertFalse(one_thing(a, {**a, 'id': '2', 't': 'Thomas Wiesel', 's': '21:00'}))  # another hour is another show
+        self.assertFalse(one_thing(a, {**a, 'id': '2', 't': 'Thomas Wiesel', 'la': 47.2204}))  # 220 m away is another place
+        self.assertFalse(one_thing({**a, 't': 'Atelier 1'}, {**a, 't': 'Atelier 2'}))  # a number tells two apart
+        self.assertTrue(one_thing({**a, 't': '冬の音楽会'}, {**a, 't': '冬の音楽会'}))  # another script: its exact words only
+        self.assertFalse(one_thing({**a, 't': '冬の音楽会'}, {**a, 't': '春の音楽会'}))
+        # With no hour (an exhibition running for days) only the same words are one thing.
+        self.assertFalse(one_thing({'t': 'Expo Picasso', 'la': 1, 'lo': 1}, {'t': 'Expo Picasso - visite guidée', 'la': 1, 'lo': 1}))
+        self.assertTrue(one_thing({'t': 'Expo  Picasso', 'la': 1, 'lo': 1}, {'t': 'expo picasso', 'la': 1, 'lo': 1}))
+        rows = [{'id': 'b', 't': 'X Y', 's': '10:00', 'la': 1, 'lo': 1, 'k': ['other']}, {'id': 'a', 't': 'X Y', 's': '10:00', 'la': 1, 'lo': 1, 'k': ['other']}]
+        self.assertEqual(one_each(rows, lambda r: r['id']), ([rows[1]], ['b']))
+
     def test_the_files_of_a_run(self):
         records = [rec(1), rec(2, agenda='8276243'), rec(3, lat=47.2184, lon=-1.5536, agenda='55', keywords=['exposition'], cond='Entrée libre'), rec(1)]
         files = build(records, OA, NOW)
         idx = files['fr/openagenda/index.json']
-        self.assertEqual((idx['records'], idx['things'], idx['kept'], idx['agendas']), (4, 2, 2, 2))
+        self.assertEqual((idx['records'], idx['things'], idx['kept'], idx['agendas'], idx['listed_twice']), (4, 2, 2, 2, 0))
         self.assertEqual(idx['left'], {"agenda: a dating service's meetups": 1, 'twice': 1})
         self.assertEqual(idx['source']['licence'], 'Licence Ouverte 1.0')
         lyon = '%d_%d' % cell_of(*LYON)

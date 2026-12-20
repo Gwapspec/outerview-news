@@ -68,6 +68,26 @@ hour are taken in turn from each kind, the one that ends first leading.
 Kinds (`k`): music, theatre, dance, comedy, circus, film, expo, festival, walk, talk, workshop, sport, food, fair,
 night, nature, kids, show, community, leisure, other. Price (`p`): free, paid, cond (free on a condition), or empty.
 
+## One row a thing
+
+A calendar of many agendas lists some things more than once: a museum's visit four times in its own agenda, a
+ballet three times, one show by two ticket sellers. Read on 2026-12-20 in seven French cities' rows for the day:
+38 of 324 were a thing already in the list (20 of 60 near Lille).
+
+Two rows of one day are one thing when they start at the same hour (or neither has an hour), stand within 150
+metres of each other, and carry one name: the same words (no case, no accents, no signs), or, for a thing with an
+hour, a name of two words or more whose words are all in the other's ("CHANTAL LADESOU" and "Chantal Ladesou -
+Forever"). A number tells two apart ("Atelier 1", "Atelier 2"), and so does a word: two exhibitions of one artist in
+one gallery are two. A seller's ticket sorts for one place and hour ("2 days", "4 days") become one row.
+
+The listing kept is the one with a link to book; then the one whose agenda names its kind; then the one not
+written all in capitals; then the one that says more; then the lower id. A day's `n` counts each thing once; `twice`
+says how many listings went that day, and the index's `listed_twice` how many in the whole run (a listing a day).
+The other listing's own file is still written when another day keeps it.
+
+Read before it was switched on: of the merges made on a longer and a shorter name over the whole country (110
+pairs of listings), forty were read at random and all were one thing.
+
 ## What these files cannot tell you
 
 - Whether a thing was cancelled or changed after `read`. The page at the source is the word on that.

@@ -38,7 +38,7 @@ import urllib.request
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cityevents import DAYS, KIND_ORDER, UA, in_turn, km, left_of, next_hour, plain, through_the_day  # noqa: E402
+from cityevents import DAYS, KIND_ORDER, UA, best_listing, in_turn, km, left_of, next_hour, one_each, plain, through_the_day  # noqa: E402
 
 CELL_LAT, CELL_LNG = 0.2, 0.3   # a square: about 22 km north to south, 21 to 25 km east to west in France
 REACH_KM = 30      # a square's file holds what is this near its centre
@@ -253,9 +253,9 @@ def row_of(e, st):
             'v': e['v'], 'la': e['la'], 'lo': e['lo'], 'p': e['p'], **({'so': 1} if st['so'] else {})}   # its page's address is in its own file
 
 
-def day_of(events, day, after=''):
-    """One day of one square: every thing on that day counted, DAY_CAP of them kept. None when nothing is on.
-    `after`: see on_day."""
+def day_of(events, day, after='', gone=None):
+    """One day of one square: every thing on that day counted once, DAY_CAP of them kept. None when nothing is on.
+    `after`: see on_day. `gone`: a set that is given the (day, id) of each listing of a thing already in the day."""
     timed, running = [], []
     for e in events:
         st = on_day(e, day, after)
@@ -263,6 +263,12 @@ def day_of(events, day, after=''):
             (timed if st['s'] else running).append(row_of(e, st))
     if not timed and not running:
         return None
+    # One row a thing: a show listed twice (by two ticket sellers, or twice in its own agenda) is one.
+    best = best_listing({e['id']: e for e in events})
+    timed, twice_t = one_each(timed, best)
+    running, twice_r = one_each(running, best)
+    if gone is not None:
+        gone.update((day, i) for i in twice_t + twice_r)
     by = {}
     for r in timed + running:
         by[r['k'][0]] = by.get(r['k'][0], 0) + 1
@@ -271,7 +277,8 @@ def day_of(events, day, after=''):
     kept_running = in_turn(running, lambda r: (r['to'], r['id']), DAY_CAP - len(kept_timed))
     kept_timed.sort(key=lambda r: (r['s'], r['id']))
     kept_running.sort(key=lambda r: (r['to'], r['id']))
-    return {'n': len(timed) + len(running), 'timed': len(timed), 'by': dict(sorted(by.items())), 'events': kept_timed + kept_running}
+    return {'n': len(timed) + len(running), 'timed': len(timed), 'by': dict(sorted(by.items())), **({'twice': len(twice_t) + len(twice_r)} if twice_t or twice_r else {}),
+            'events': kept_timed + kept_running}
 
 
 def one_file(e, days, area, read):
@@ -302,12 +309,12 @@ def build(records, area, now):
     for e in events:
         for c in cells_of(e['la'], e['lo']):
             squares.setdefault(c, []).append(e)
-    files, kept = {}, set()
+    files, kept, twice = {}, set(), set()
     busiest = 0
     for (iy, ix), there in sorted(squares.items()):
         out = {}
         for day in days:
-            d = day_of(there, day, clock if day == days[0] else '')
+            d = day_of(there, day, clock if day == days[0] else '', twice)
             if d:
                 out[day] = d
                 kept.update(r['id'] for r in d['events'])
@@ -320,7 +327,7 @@ def build(records, area, now):
     cells = sorted(p.rsplit('/', 1)[1][:-5] for p in files if '/c/' in p)
     files[f"{area['key']}/index.json"] = {
         'city': area['key'], 'name': area['name'], 'tz': area['tz'], 'read': read, 'records': len(records), 'things': len(events), 'kept': len(kept),
-        'agendas': len(agendas), 'busiest': busiest, 'cell': [CELL_LAT, CELL_LNG], 'reach_km': REACH_KM, 'cells': cells,
+        'agendas': len(agendas), 'busiest': busiest, 'listed_twice': len(twice), 'cell': [CELL_LAT, CELL_LNG], 'reach_km': REACH_KM, 'cells': cells,
         'left': dict(sorted(left.items())), 'left_out_agendas': dict(sorted(LEFT_OUT.items())), 'source': area['source']}
     return files
 
