@@ -42,11 +42,17 @@ BAD_TITLE = re.compile(r'^(home|news|untitled|404|403|page not found|access deni
 # rows already in the files leave on the next run. Measured on that day's tiles: 7 of 51,251 rows, each read by
 # hand (features and press releases, no news among them), three of them in the world's first 13.
 PAID_PATH = re.compile(r'/online_features/', re.I)
+# Lottery tips are not news (seen 2026-12-20: "Prediksi Syair Tokyo Hari Ini Minggu 20 Desember 2026" stood in Tokyo's
+# first five). Indonesian tip pages are named for the lottery's "market", which is a city's name (Tokyo, Berlin,
+# Bangkok, Washington, Liverpool: ten such rows in one day's files), so each was pinned to that city as its news.
+# "Prediksi Skor" (a match's score) and "Prediksi Cuaca" (the weather) are news and are kept.
+LOTTERY_TIPS = re.compile(r'\btogel\b|\bprediksi\s+syair\b|\bsyair\s+togel\b', re.I)
 
 
 def paid(s):
-    """A sponsored feature or press release, by where its link sits: the row's own link, or most of its outlets'."""
-    if PAID_PATH.search(s.get('u') or ''):
+    """A sponsored feature or press release, by where its link sits: the row's own link, or most of its outlets'.
+    Or a page of lottery tips, by its title. Neither is news."""
+    if PAID_PATH.search(s.get('u') or '') or LOTTERY_TIPS.search(s.get('t') or ''):
         return True
     urls = [u for u in (s.get('us') or []) if u]
     return bool(urls) and sum(1 for u in urls if PAID_PATH.search(u)) * 2 > len(urls)
@@ -633,7 +639,7 @@ def parse(zip_bytes, default_lang):
                 if not m:
                     continue
                 title = tidy(m.group(1))
-                if len(title) < 12 or BAD_TITLE.match(title) or PAID_PATH.search(cols[4]):
+                if len(title) < 12 or BAD_TITLE.match(title) or PAID_PATH.search(cols[4]) or LOTTERY_TIPS.search(title):
                     continue
                 oc = outlet_country(cols[3])
                 loc = best_location(cols[10], title, oc)
