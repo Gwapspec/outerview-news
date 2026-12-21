@@ -73,6 +73,24 @@ def same_name(a, b):
     return len(short) >= 4 and len(short) >= 0.66 * len(long_) and (long_.startswith(short + ' ') or long_.endswith(' ' + short) or f' {short} ' in f' {long_} ')
 
 
+CJK = re.compile('[\u1100-\u11ff\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uac00-\ud7af]')  # kana, Han, Hangul (folded: its letters): no spaces
+BRANCH_END = tuple(fold(x) for x in ('店', '점'))  # "新宿西口店" (Japanese, Chinese), "강남점" (Korean): a branch
+BRANCH_WORDS = set('駅前東西南北口本館号')  # what a place word in a branch adds: 駅前 (by the station), 西口 (west exit), 本 (main)
+
+
+def branch_of(ours, theirs, where):
+    """Our name (written without spaces, `ours`) is theirs with a branch after it: "ロイヤルホスト新宿店" is the Shinjuku
+    branch of "ロイヤルホスト" (Royal Host), "東急ステイ西新宿" the Nishi-Shinjuku one of "東急ステイ" (Tokyu Stay). The rest
+    must be a branch: ending in 店 or 점, or made of the place's own address (`where`) and the few words a branch adds.
+    A restaurant inside a hotel is not the hotel ("京王プラザホテル樹林" is not "京王プラザホテル": 樹林 is no branch)."""
+    if len(theirs) < 3 or not ours.startswith(theirs) or not CJK.search(theirs):
+        return False
+    rest = ours[len(theirs):]
+    if len(rest) < 2 or len(rest) > 12 or not CJK.search(rest):
+        return False
+    return rest.endswith(BRANCH_END) or all(c in where or c in BRANCH_WORDS for c in rest)
+
+
 def metres(la1, lo1, la2, lo2):
     r = math.radians
     h = math.sin(r(la2 - la1) / 2) ** 2 + math.cos(r(la1)) * math.cos(r(la2)) * math.sin(r(lo2 - lo1) / 2) ** 2
@@ -154,9 +172,16 @@ def keep_names(nm, own):
 
 def match(places, candidates, exact=False):
     """Each of our places to at most one OpenStreetMap object (the nearest with the same name within 80 m), and each
-    object to at most one of our places (the nearest). `exact`: the very name, not one with a word more (for names: a
+    object to at most one of our places (the nearest). `exact` (for names): the very name, spaces aside ("パークハイアット
+    東京" is "パーク ハイアット 東京"), or ours is theirs with a branch after it (`branch_of`); not one with any word more (a
     restaurant inside the Keio Plaza Hotel is not "Keio Plaza Hotel")."""
-    same = (lambda a, b: a == b) if exact else same_name
+    if exact:
+        def same(a, b, where):
+            a, b = a.replace(' ', ''), b.replace(' ', '')
+            return a == b or branch_of(a, b, where)
+    else:
+        def same(a, b, where):
+            return same_name(a, b)
     cells = {}
     for c in candidates:
         cells.setdefault((round(c[7], 3), round(c[6], 3)), []).append(c)
@@ -166,12 +191,13 @@ def match(places, candidates, exact=False):
         if not n:
             continue
         la, lo = p['lat'], p['lng']
+        where = fold(f"{p.get('addr') or ''} {p.get('locality') or ''}").replace(' ', '')
         found = None
         for dla in (-0.001, 0, 0.001):
             for dlo in (-0.001, 0, 0.001):
                 for c in cells.get((round(la + dla, 3), round(lo + dlo, 3)), []):
                     m = metres(la, lo, c[7], c[6])
-                    if m <= NEAR_M and any(same(n, x) for x in names_of(c)) and (found is None or m < found[0]):
+                    if m <= NEAR_M and any(same(n, x, where) for x in names_of(c)) and (found is None or m < found[0]):
                         found = (m, c)
         if found:
             key = f'{found[1][0][0]}{found[1][1]}'
@@ -327,13 +353,14 @@ def main(args):
         named = []
         for p, c in match(places, [c for c in cands if c[3] and any(k in LANGS for k in c[3])], exact=True):
             own = fold(p.get('name'))
+            again = lambda v: fold(v).replace(' ', '') == own.replace(' ', '')  # our own name, spaces aside  # noqa: E731
             nm = {}
             for lang in LANGS:
                 v = next((x.strip() for x in (c[3].get(lang) or []) if x and x.strip()), '')
-                if v and fold(v) != own:
+                if v and not again(v):
                     nm[lang] = v[:100]
             v = next((x.strip() for x in (c[2] or []) if x and x.strip()), '')
-            if v and fold(v) != own:
+            if v and not again(v):
                 nm['_'] = v[:100]
             nm = keep_names(nm, own)
             if nm:
