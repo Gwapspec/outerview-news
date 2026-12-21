@@ -18,6 +18,11 @@ published on the `data` branch, which is rewritten each run so the repository st
 - `outlet-countries.tsv`: where each news site is based (site, GDELT country code), trimmed from the GDELT
   Project's list of news outlets by country (May 2018 update). It is GDELT's estimate, from the places each site
   wrote about most. It is old and it can be wrong; a site that is not on it has no country.
+- `regions.json`: every country's first-level regions and their towns of 15,000 people or more, from GeoNames
+  (admin1CodesASCII.txt and cities15000.txt, CC BY 4.0), built by `python3 -I regions.py <admin1> <cities15000>`.
+  Since 2026-12-21 a GDELT town named after a region of its country, placed in another region and more than 50 km
+  from every town of the region it is named after, is that region read as a town ("La Libertad, Lima, Peru" for the
+  region La Libertad; "Guangdong, Jilin, China"): it is never the pin (world-view docs/TRUE-PLACE.md).
 - `kinds.py`: each news site's kind and owner from Wikidata (CC0; world-view docs/WHO-CARRIED.md), run before the
   tiles; it asks only about sites it has not asked about and keeps the answers in `outlets/kinds.tsv` on the data
   branch. `test_kinds.py`: its rules, no network.

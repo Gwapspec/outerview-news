@@ -212,6 +212,40 @@ def unmerge_once(out_dir, state):
     print('rows unmerged (old headline key):', fixed)
 
 
+def regions_once(out_dir, state):
+    """Rows kept before 2026-12-21 were placed before the region rule (region_namesake): a story about the Peruvian
+    region La Libertad stood on a town of that name beside Lima. Once, a kept row on such a town is dropped (it holds
+    no other place to move to; the newest of them would have aged out within a day); state.json remembers it."""
+    if state.get('regions_judged'):
+        return
+    dropped = 0
+    for name in os.listdir(out_dir):
+        if not name.endswith('.json') or name in NOT_TILES:
+            continue
+        path = os.path.join(out_dir, name)
+        try:
+            with open(path, encoding='utf-8') as f:
+                d = json.load(f)
+            kept = []
+            for s in d.get('s', []):
+                if s.get('ct') in ('3', '4'):
+                    iso = FIPS_ISO.get(s.get('cc'), s.get('cc'))
+                    town = _fold((s.get('pl') or '').split(',')[0])
+                    ours = any(_km(s['la'], s['lo'], la, lo) <= NAMESAKE_KM for _, la, lo in KNOWN_CITIES.get((town, iso), ()))
+                    if not ours and region_namesake(s.get('pl'), iso, s['la'], s['lo']):
+                        continue
+                kept.append(s)
+            if len(kept) != len(d.get('s', [])):
+                dropped += len(d.get('s', [])) - len(kept)
+                d['s'] = kept
+                with open(path, 'w', encoding='utf-8') as f:
+                    json.dump(d, f, ensure_ascii=False, separators=(',', ':'))
+        except Exception as e:  # noqa: BLE001
+            print('regions skipped', name, e)
+    state['regions_judged'] = True
+    print('kept rows on a region read as a town, dropped once:', dropped)
+
+
 def outlet_country(domain):
     """GDELT's country code for a news site, '' when it is not on the list. A subdomain takes its parent's."""
     global _outlets
@@ -479,6 +513,67 @@ def _known_cities():
 
 KNOWN_CITIES, CITIES_BY_ISO, FIPS_ISO = _known_cities()
 ISO_FIPS = {v: k for k, v in FIPS_ISO.items()}
+
+_REGION_HEAD = re.compile(r'^(estado d[eoa]|departamento d[e]l?|region d[e]l?|regiao autonoma d[ao]|provincia d[e]l?|province of|state of|muhafazat|perifereia|county|opstina|obcina)\s+')
+_REGION_TAIL = re.compile(r'\s+(department|region|province|state|governorate|oblast|prefecture|county|district|f\.d\.|territory|division|municipality|voivodeship|kray|krai|republic)$')
+
+
+def _bare(s):
+    """A region's name without its kind ("Huanuco Department", "Estado De Pernambuco"): folded, for matching."""
+    n = _fold(s).strip()
+    n = _REGION_HEAD.sub('', n)
+    return _REGION_TAIL.sub('', n).strip()
+
+
+def _alike(a, b):
+    """The same name, or the same first six letters: GDELT drops bytes after a letter it misreads ("MaranhãBr")."""
+    return a == b or (len(a) >= 6 and len(b) >= 6 and a[:6] == b[:6])
+
+
+def _regions():
+    """Every country's first-level regions by ISO code: {code: ({folded names}, [[lat, lng] of its towns])}
+    (regions.json, from GeoNames: its towns of 15,000 people or more, one a quarter of a degree apart at most)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        with open(os.path.join(here, 'regions.json'), encoding='utf-8') as f:
+            raw = json.load(f)['regions']
+    except Exception:  # noqa: BLE001
+        return {}
+    return {iso: {code: ({_bare(n) for n in r['n']}, r['p']) for code, r in codes.items()} for iso, codes in raw.items()}
+
+
+REGIONS = _regions()
+REGION_CODES = {iso: {} for iso in REGIONS}  # iso -> folded name -> its codes, so a town is looked up, not scanned for
+for _iso, _codes in REGIONS.items():
+    for _code, (_names, _) in _codes.items():
+        for _n in _names:
+            REGION_CODES[_iso].setdefault(_n, []).append(_code)
+REGION_NEAR_KM = 50  # a town this near one of a region's towns of 15,000 may be in it: not judged
+
+
+def region_namesake(name, iso, lat, lng):
+    """Is GDELT's town ("La Libertad, Lima, Peru") a region's name read as a town in another region? GDELT knows
+    small places named after regions and reads the region's name as one of them: 15 stories about the Peruvian region
+    La Libertad stood on a town of that name beside Lima, 61 about Guangdong on a town in Jilin (2026-12-21, world-view
+    docs/TRUE-PLACE.md). True when the town's name is a region of its country, GDELT puts the town in another region
+    of that country, and the town is farther than REGION_NEAR_KM from every town of the region it is named after.
+    Not judged: a town in its own region's name ("Pernambuco, Estado De Pernambuco"), a region spelled two ways
+    ("Aqaba, Al Aqabah"), a town whose region we cannot read ("Homa Bay, Nyanza"), a region with no town of 15,000,
+    and a region drawn after GDELT's map was made ("Ladakh, Jammu And Kashmir": the town is in Ladakh)."""
+    parts = [p.strip() for p in (name or '').split(',')]
+    regions = REGIONS.get(iso)
+    if len(parts) < 3 or not regions:
+        return False
+    called, own = _bare(parts[0]), _bare(parts[1])
+    if not called or not own:
+        return False
+    named = REGION_CODES.get(iso, {}).get(called, [])
+    if not named or any(_alike(own, n) for c in named for n in regions[c][0]):
+        return False
+    if not any(_alike(own, n) for c, (names, _) in regions.items() if c not in named for n in names):
+        return False
+    towns = [pt for c in named for pt in regions[c][1]]
+    return bool(towns) and all(_km(lat, lng, la, lo) > REGION_NEAR_KM for la, lo in towns)
 PIN_KEEP = 5  # a city is the pin from this score
 NAMESAKE_KM = 100  # a place with one of our cities' names farther than this from it is a namesake, not that city
 
@@ -547,7 +642,7 @@ def best_location(field, title='', home=''):
                 return True
         return False
 
-    alone = []  # cities abroad with no second witness: never the pin, and never the place a weak story falls back on
+    alone = []  # cities abroad with no second witness, and regions read as towns: never the pin, never what a weak story falls back on
     t = _fold(title)
     # Our cities the headline names, in the countries the text names.
     isos = {FIPS_ISO.get(g['rec']['cc'], g['rec']['cc']) for g in order if g['rec']['cc']}
@@ -573,6 +668,10 @@ def best_location(field, title='', home=''):
             alone.append(g)
             continue
         ours = any(_km(rec['lat'], rec['lng'], la, lo) <= NAMESAKE_KM for _, la, lo in KNOWN_CITIES.get((name, iso), ()))
+        # A region's name read as a town in another region (since 2026-12-21): never the pin, never the fallback.
+        if not ours and region_namesake(rec['name'], iso, rec['lat'], rec['lng']):
+            alone.append(g)
+            continue
         # The headline names a longer place this name is part of ("Sao Bernardo" in "São Bernardo do Campo"): not this one.
         longer = any(o != name and name in o for o in ours_named)
         named = len(name) >= 3 and name in t and not longer
@@ -889,6 +988,7 @@ def main(out_dir):
     print('listed companies known:', companies.load_list(os.path.join(os.path.dirname(os.path.abspath(out_dir)), 'companies', 'list.json')))
     state = load_state(out_dir)
     unmerge_once(out_dir, state)
+    regions_once(out_dir, state)
     done = set(state['done'])
     stories = []
     files = 0
