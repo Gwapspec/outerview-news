@@ -85,11 +85,29 @@ def get_json(url):
         return json.load(r)
 
 
+def _again_ids():
+    """The thin first cities read again (again.json): the site holds their old rows AND the new ones, so their places
+    are read from the site, never from the new file alone (that would drop the old rows' hours, photos and names)."""
+    try:
+        with open(os.path.join(HERE, 'again.json'), encoding='utf-8') as f:
+            return {c['id'] for c in json.load(f)['cities']}
+    except (OSError, ValueError, KeyError):
+        return set()
+
+
+AGAIN_IDS = _again_ids()
+
+
+def from_file(city_id):
+    """Whether a city's places are read from its seed file (else from the site)."""
+    return city_id not in AGAIN_IDS and os.path.exists(os.path.join(HERE, 'data', city_id.replace('/', '_') + '.jsonl'))
+
+
 def our_places(city_id):
     """A city's places on the Boards: the seed file when the job made it, else the site's answer (the first cities were
-    seeded by hand and live only in the site's database). Every shelf holds 60 at most."""
+    seeded by hand and live only in the site's database; the thin ones read again hold both). Every shelf holds 60 at most."""
     path = os.path.join(HERE, 'data', city_id.replace('/', '_') + '.jsonl')
-    if os.path.exists(path):
+    if from_file(city_id):
         with open(path, encoding='utf-8') as f:
             return [json.loads(line) for line in f if line.strip()]
     try:
@@ -328,7 +346,7 @@ def main(args):
             total += len(rows)
         if (i + 1) % 200 == 0 or len(cities) <= 20:
             print(f'{i + 1}/{len(cities)} {city["id"]}: {len(rows)} of {len(places)} with hours, {len(wds)} with a Wikidata link, {len(named)} with names ({time.time() - t0:.0f} s)', flush=True)
-        if not os.path.exists(os.path.join(HERE, 'data', city['id'].replace('/', '_') + '.jsonl')):
+        if not from_file(city['id']):
             time.sleep(0.3)  # the site's answer: gently
     print(f'hours: {total} places in {sum(1 for r, *_ in done.values() if r)} cities; {unread} values the parser could not read; {time.time() - t0:.0f} s', flush=True)
     print(f'markets: {n_markets} with hours in {sum(1 for v in done.values() if v[4])} cities', flush=True)

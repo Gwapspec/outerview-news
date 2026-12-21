@@ -29,8 +29,12 @@ def eligible(c):
     return e["attempts"] < 6 and e["updated"] < today  # one more try a day, up to six
 
 
-todo = [c for c in queue if eligible(c)][:N]
-print(f"{len(index)} in the index, {len(todo)} this run, {sum(1 for c in queue if eligible(c))} eligible", flush=True)
+# The thin first cities, read again (again.json; world-view docs/THIN-CITIES.md): each once for the list's day, first.
+again_path = os.path.join(HERE, "again.json")
+AGAIN = json.load(open(again_path)) if os.path.exists(again_path) else {"day": "", "cities": []}
+redo = [c for c in AGAIN["cities"] if (index.get(c["id"]) or {}).get("again") != AGAIN["day"]][:N]
+todo = redo + [c for c in queue if eligible(c)][: max(0, N - len(redo))]
+print(f"{len(index)} in the index, {len(todo)} this run ({len(redo)} read again), {sum(1 for c in queue if eligible(c))} eligible", flush=True)
 
 
 def fetch(c, bbox, out):
@@ -78,7 +82,7 @@ for c in todo:
         continue
     os.replace(out + ".tmp", out)
     n = sum(1 for _ in open(out))
-    index[c["id"]] = {"n": n, "updated": today}
+    index[c["id"]] = {"n": n, "updated": today, **({"again": AGAIN["day"]} if c in redo else {})}
     json.dump(index, open(idx_path, "w"), sort_keys=True)
     print(f"{c['id']} {n} rows {time.time() - t0:.0f}s", flush=True)
 print("done", flush=True)

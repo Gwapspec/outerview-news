@@ -1,0 +1,222 @@
+{
+ "day": "2026-12-21",
+ "why": "The first 204 cities were loaded by hand on 2026-11-06 from a box of about 1.5 km, and the site never reads a city that holds rows again. These 36 were left with fewer than 20 places to stay or 30 to eat at their centre (read in the site's database and on the live app, 2026-12-21). They are read again with this job's own box and rule; the site ADDS the rows it does not hold and changes none (world-view docs/THIN-CITIES.md).",
+ "cities": [
+  {
+   "id": "cn/shanghai",
+   "lat": 31.222,
+   "lng": 121.458,
+   "population": 24874500
+  },
+  {
+   "id": "cn/shenzhen",
+   "lat": 22.546,
+   "lng": 114.068,
+   "population": 17494398
+  },
+  {
+   "id": "tr/istanbul",
+   "lat": 41.014,
+   "lng": 28.95,
+   "population": 15701602
+  },
+  {
+   "id": "ng/lagos",
+   "lat": 6.454,
+   "lng": 3.395,
+   "population": 15388000
+  },
+  {
+   "id": "mx/mexico-city",
+   "lat": 19.428,
+   "lng": -99.128,
+   "population": 12294193
+  },
+  {
+   "id": "in/delhi",
+   "lat": 28.652,
+   "lng": 77.231,
+   "population": 11034555
+  },
+  {
+   "id": "bd/dhaka",
+   "lat": 23.71,
+   "lng": 90.407,
+   "population": 10356500
+  },
+  {
+   "id": "jp/tokyo",
+   "lat": 35.69,
+   "lng": 139.692,
+   "population": 9733276
+  },
+  {
+   "id": "eg/cairo",
+   "lat": 30.063,
+   "lng": 31.25,
+   "population": 9606916
+  },
+  {
+   "id": "vn/hanoi",
+   "lat": 21.025,
+   "lng": 105.841,
+   "population": 8053663
+  },
+  {
+   "id": "hk/hong-kong",
+   "lat": 22.278,
+   "lng": 114.175,
+   "population": 7396076
+  },
+  {
+   "id": "iq/baghdad",
+   "lat": 33.341,
+   "lng": 44.401,
+   "population": 7216000
+  },
+  {
+   "id": "ci/abidjan",
+   "lat": 5.354,
+   "lng": -4.002,
+   "population": 6321017
+  },
+  {
+   "id": "in/chennai",
+   "lat": 13.088,
+   "lng": 80.278,
+   "population": 4681087
+  },
+  {
+   "id": "in/kolkata",
+   "lat": 22.563,
+   "lng": 88.363,
+   "population": 4631392
+  },
+  {
+   "id": "mm/yangon",
+   "lat": 16.805,
+   "lng": 96.156,
+   "population": 4477638
+  },
+  {
+   "id": "sn/dakar",
+   "lat": 14.694,
+   "lng": -17.444,
+   "population": 2646503
+  },
+  {
+   "id": "az/baku",
+   "lat": 40.378,
+   "lng": 49.892,
+   "population": 2351300
+  },
+  {
+   "id": "br/brasilia",
+   "lat": -15.78,
+   "lng": -47.93,
+   "population": 2207718
+  },
+  {
+   "id": "do/santo-domingo",
+   "lat": 18.472,
+   "lng": -69.892,
+   "population": 2201941
+  },
+  {
+   "id": "cu/havana",
+   "lat": 23.133,
+   "lng": -82.383,
+   "population": 2163824
+  },
+  {
+   "id": "pl/warsaw",
+   "lat": 52.23,
+   "lng": 21.012,
+   "population": 1702139
+  },
+  {
+   "id": "ug/kampala",
+   "lat": 0.316,
+   "lng": 32.582,
+   "population": 1680600
+  },
+  {
+   "id": "ma/rabat",
+   "lat": 34.013,
+   "lng": -6.833,
+   "population": 1655753
+  },
+  {
+   "id": "br/recife",
+   "lat": -8.054,
+   "lng": -34.881,
+   "population": 1653461
+  },
+  {
+   "id": "ph/manila",
+   "lat": 14.604,
+   "lng": 120.982,
+   "population": 1600000
+  },
+  {
+   "id": "jo/amman",
+   "lat": 31.955,
+   "lng": 35.945,
+   "population": 1275857
+  },
+  {
+   "id": "mz/maputo",
+   "lat": -25.966,
+   "lng": 32.583,
+   "population": 1254837
+  },
+  {
+   "id": "mx/monterrey",
+   "lat": 25.684,
+   "lng": -100.317,
+   "population": 1135512
+  },
+  {
+   "id": "ca/ottawa",
+   "lat": 45.411,
+   "lng": -75.698,
+   "population": 1017449
+  },
+  {
+   "id": "om/muscat",
+   "lat": 23.584,
+   "lng": 58.408,
+   "population": 797000
+  },
+  {
+   "id": "us/detroit",
+   "lat": 42.331,
+   "lng": -83.046,
+   "population": 645705
+  },
+  {
+   "id": "us/las-vegas",
+   "lat": 36.175,
+   "lng": -115.137,
+   "population": 641903
+  },
+  {
+   "id": "il/tel-aviv",
+   "lat": 32.081,
+   "lng": 34.781,
+   "population": 432892
+  },
+  {
+   "id": "pr/san-juan",
+   "lat": 18.466,
+   "lng": -66.106,
+   "population": 418140
+  },
+  {
+   "id": "pa/panama-city",
+   "lat": 8.994,
+   "lng": -79.52,
+   "population": 408168
+  }
+ ]
+}
