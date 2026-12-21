@@ -177,8 +177,10 @@ p = g.best_location(hamlet, 'Adolescente morre após ser atingida por moto aquá
 ok(p['type'] == '1' and p['name'] == 'Brazil' and 'pm' not in p, 'a town mentioned once, late, not in the headline, not one of our cities: the country is the pin')
 named = g.best_location(hamlet, 'Três Lagoas: adolescente morre após acidente')
 ok(named['type'] == '4' and named.get('ph') == 1 and named.get('pm') == 1, 'the headline names it (accents aside): the town is the pin, marked named')
-twice = ';'.join([LOC(1, 'Japan', 'JA', 36, 138, 'JA', 10), LOC(4, 'Kanagawa, Fukushima, Japan', 'JA', 37.58, 139.92, '-555', 120), LOC(4, 'Kanagawa, Fukushima, Japan', 'JA', 37.58, 139.92, '-555', 800)])
+twice = ';'.join([LOC(1, 'Japan', 'JA', 36, 138, 'JA', 10), LOC(4, 'Kitakata, Fukushima, Japan', 'JA', 37.65, 139.87, '-555', 120), LOC(4, 'Kitakata, Fukushima, Japan', 'JA', 37.65, 139.87, '-555', 800)])
 ok(g.best_location(twice, '押田岳が事務所の先輩にキス').get('pm') == 2, 'mentioned twice, the first time early: kept, with its mentions')
+kana = twice.replace('Kitakata', 'Kanagawa')
+ok(g.best_location(kana, '押田岳が事務所の先輩にキス')['type'] == '1', 'since 2026-12-21 GDELT\'s "Kanagawa" in Fukushima is the prefecture read as a town: Japan is the pin')
 known = LOC(4, 'Yokohama, Kanagawa, Japan', 'JA', 35.44, 139.64, '-1', 2000)
 ok(g.best_location(known, 'x')['name'].startswith('Yokohama'), 'one of our cities, mentioned once and late: kept (GDELT JA is ISO JP)')
 first = ';'.join([LOC(4, 'Berkeley County, South Carolina, United States', 'US', 33.2, -80.0, '-9', 50), LOC(4, 'Charleston, South Carolina, United States', 'US', 32.78, -79.93, '-8', 400)])
@@ -232,3 +234,30 @@ weak = ';'.join([LOC(1, 'Germany', 'GM', 51, 9, 'GM', 30), LOC(4, 'London, Londo
 p = g.best_location(weak, 'A far-right party will lead a German state', 'AS')
 ok(p['type'] == '1' and p['cc'] == 'GM', 'a weak city abroad with no witness is not what a story falls back on either')
 print('second witness good')
+
+# A region is not a town of its name (2026-12-21, world-view docs/TRUE-PLACE.md): GDELT read the Peruvian region
+# La Libertad as a town of that name beside Lima; Guangdong as a town in Jilin. The rows are GDELT's own, read that day.
+ok(g.region_namesake('La Libertad, Lima, Peru', 'PE', -11.966, -77.054), 'La Libertad beside Lima is the region read as a town')
+ok(g.region_namesake('Guangdong, Jilin, China', 'CN', 43.9, 125.3), 'Guangdong in Jilin is the province read as a town')
+ok(not g.region_namesake('Trujillo, La Libertad, Peru', 'PE', -8.116, -79.03), 'a town not named after a region is not judged')
+ok(not g.region_namesake('Pernambuco, Estado De Pernambuco, Brazil', 'BR', -8.38, -37.86), 'a town in the region it is named after is not judged')
+ok(not g.region_namesake('Ladakh, Jammu And Kashmir, India', 'IN', 34.17, 77.58), 'a region drawn after GDELT\'s map (Ladakh, 2019): the town is among Ladakh\'s towns, not judged')
+ok(not g.region_namesake('Homa Bay, Nyanza, Kenya', 'KE', -0.53, 34.45), 'a region name we cannot read (Nyanza) is not judged')
+ok(not g.region_namesake('Aqaba, Al Aqabah, Jordan', 'JO', 29.53, 35.0), 'a region spelled two ways is not judged')
+ok(not g.region_namesake('La Libertad, Peru', 'PE', -11.966, -77.054), 'with no region of its own in the name: not judged')
+lib = ';'.join([LOC(4, 'La Libertad, Lima, Peru', 'PE', -11.966, -77.054, '-3695781', 20), LOC(4, 'La Libertad, Lima, Peru', 'PE', -11.966, -77.054, '-3695781', 200), LOC(1, 'Peru', 'PE', -10, -76, 'PE', 400)])
+p = g.best_location(lib, 'Keiko Fujimori supervisó acciones contra el dengue en La Libertad', 'PE')
+ok(p['type'] == '1' and p['name'] == 'Peru', 'a story about the region La Libertad sits on Peru, not beside Lima')
+ok(g.best_location(LOC(4, 'La Libertad, Lima, Peru', 'PE', -11.966, -77.054, '-3695781', 20), 'Chavimochic III: tras diez años, reanudarán obras', 'PE') is None, 'with nothing else named it has no place and is not kept')
+tru = lib + ';' + LOC(4, 'Trujillo, La Libertad, Peru', 'PE', -8.116, -79.03, '-3691175', 300)
+ok(g.best_location(tru, 'Obras en La Libertad', 'PE')['name'].startswith('Trujillo'), 'a town the text names in the region stands in for it')
+lima = LOC(4, 'Lima, Lima, Peru', 'PE', -12.043, -77.028, '-3936456', 20)
+ok(g.best_location(lima, 'Lima: obras en el centro', 'PE')['name'].startswith('Lima'), 'Lima itself, one of our cities, stays')
+d = tempfile.mkdtemp()
+row = lambda pl, la, lo, t: {'u': 'https://x.pe/' + t, 'd': 'x.pe', 't': t, 'la': la, 'lo': lo, 'pl': pl, 'cc': 'PE', 'ct': '4', 'ts': '20991231000000', 'lg': 'spa', 'im': '', 'tn': 0}
+json.dump({'tile': '-20_-80', 's': [row('La Libertad, Lima, Peru', -11.966, -77.054, 'a'), row('Lima, Lima, Peru', -12.043, -77.028, 'b'), dict(row('Peru', -10, -76, 'c'), ct='1')]}, open(os.path.join(d, '-20_-80.json'), 'w', encoding='utf-8'))
+st = {'done': []}
+g.regions_once(d, st)
+kept = [s['t'] for s in json.load(open(os.path.join(d, '-20_-80.json'), encoding='utf-8'))['s']]
+ok(kept == ['b', 'c'] and st.get('regions_judged'), 'once: a kept row on a region read as a town is dropped, the rest stay, state remembers')
+print('regions good')
