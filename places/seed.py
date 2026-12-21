@@ -33,6 +33,16 @@ def eligible(c):
 again_path = os.path.join(HERE, "again.json")
 AGAIN = json.load(open(again_path)) if os.path.exists(again_path) else {"day": "", "cities": []}
 redo = [c for c in AGAIN["cities"] if (index.get(c["id"]) or {}).get("again") != AGAIN["day"]][:N]
+# Shared places: a city whose file is current is only marked, so the site lists the places it shares with a neighbour.
+marked = 0
+for cid in AGAIN.get("share", []):
+    e = index.get(cid)
+    if e and e.get("n", 0) > 0 and not e.get("fail") and e.get("again") != AGAIN["day"]:
+        e["again"] = AGAIN["day"]
+        marked += 1
+if marked:
+    json.dump(index, open(idx_path, "w"), sort_keys=True)
+    print(f"{marked} cities marked to share their neighbours' places", flush=True)
 todo = redo + [c for c in queue if eligible(c)][: max(0, N - len(redo))]
 print(f"{len(index)} in the index, {len(todo)} this run ({len(redo)} read again), {sum(1 for c in queue if eligible(c))} eligible", flush=True)
 
