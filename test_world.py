@@ -1,0 +1,45 @@
+"""python3 test_world.py: the world's top stories (world.py)."""
+import world
+
+OK = 0
+
+
+def check(name, got, want=True):
+    global OK
+    assert got == want, f'{name}: got {got!r}, want {want!r}'
+    OK += 1
+
+
+def row(t, c, n=1, cc='SU', d=None, ts='20261222060000', do=None, im='x', lg='eng'):
+    d = d or f'{c.lower()}{abs(hash(t)) % 9999}.com'
+    r = {'t': t, 'd': d, 'u': f'https://{d}/{abs(hash(t))}', 'lg': lg, 'ts': ts, 'cc': cc, 'pl': 'Khartoum, Sudan', 'n': n, 'im': im, 'dc': [c]}
+    if n > 1:
+        r['ds'], r['dc'] = [f'{d}{i}' for i in range(n)], [c] * n
+    if do:
+        r['do'] = [do] * n
+    return r
+
+
+FILL = [row(f'Town {a} council talks {b} about {c}', 'US', cc='US') for a, b, c in ((f'alpha{i}', f'beta{i}', f'gamma{i}') for i in range(600))]
+MINE = [row('More than 30 gold miners killed by collapse in eastern Sudan', 'SF'), row('35 miners killed in Kassala gold mine collapse', 'NI'),
+        row('Sudan: 35 miners killed in Kassala shaft collapse', 'KE'), row('Gold miners killed as Kassala mine shaft collapses', 'CH')]
+COPY = [row('Centrepoint nears three million housing fundraising milestone', 'UK', n=97, cc='UK', do='Newsquest')]
+
+top = world.world_top(FILL + MINE + COPY)
+check('an event told in four countries leads, not the article copied on 97 sites', [len(top), top[0]['wc'], top[0]['wt']], [1, 4, 4])
+check('the copied article is one telling and no world story', any('Centrepoint' in r['t'] for r in top), False)
+check('the other tellings are listed, one a country, without the shown one', sorted(o[3] for o in top[0]['wo']), sorted({'SF', 'NI', 'KE', 'CH'} - {world.country_of(top[0])}))
+same = [dict(r, t='India, the indecisive lion of the Kassala gold mine', u=r['u'] + str(i)) for i, r in enumerate(MINE)]
+check('one column under four pins is one telling', world.world_top(FILL + same), [])
+one = [dict(r, do=['One Group'], ds=['a']) for r in MINE]
+check("one owner's four papers are one telling", world.measure(one)[1], 1)
+far = [dict(r, cc=c) for r, c in zip([row('Ghana records growth in tourist arrivals', 'GH'), row('Tourist arrivals in Vietnam surge', 'VM'), row('South African tourist arrivals rise again', 'SF'), row('Dominican tourist arrivals hit record', 'DR')], ('GH', 'VM', 'SF', 'DR'))]
+check('a subject in four countries is not an event', world.world_top(FILL + far), [])
+check('a list, a market line and a fixture are never the world\'s', [bool(world.NOT_EVENT.search(t)) for t in ('Top 5 most-read stories last week', 'Gold hits near three-week low', 'How to watch the match')], [True] * 3)
+check('"Update:" and an outlet in front are not the headline\'s words', world.words('Update: Kassala mine') == world.words('Arab News | Kassala mine'))
+lead = world.face(MINE + [row('Update: Kassala gold mine shaft collapse kills 35 miners in Sudan', 'US')])
+check('the shown telling is a plain headline', lead['t'].startswith('Update'), False)
+check('a question is not the shown telling', world.face(MINE + [row('Why did the Kassala gold mine collapse?', 'US')])['t'].endswith('?'), False)
+check('a row in another language is not read yet', world.world_top(FILL + [dict(r, lg='spa') for r in MINE]), [])
+check('no rows, no stories', world.world_top([]), [])
+print(OK, 'ok')

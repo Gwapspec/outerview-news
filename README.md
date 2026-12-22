@@ -18,6 +18,9 @@ published on the `data` branch, which is rewritten each run so the repository st
 - `outlet-countries.tsv`: where each news site is based (site, GDELT country code), trimmed from the GDELT
   Project's list of news outlets by country (May 2018 update). It is GDELT's estimate, from the places each site
   wrote about most. It is old and it can be wrong; a site that is not on it has no country.
+- `world.py`: the world's top stories (`tiles/top.json`, `by: countries`): the events newsrooms of the most countries tell in
+  their own words, not the article most sites copied. Each row has `wc` (countries), `wt` (tellings) and `wo` (up to eight
+  others: site, headline, link, country). Fewer than 20 events and the old order stands in (`by: links`). `test_world.py`.
 - `regions.json`: every country's first-level regions and their towns of 15,000 people or more, from GeoNames
   (admin1CodesASCII.txt and cities15000.txt, CC BY 4.0), built by `python3 -I regions.py <admin1> <cities15000>`.
   Since 2026-12-21 a GDELT town named after a region of its country, placed in another region and more than 50 km
