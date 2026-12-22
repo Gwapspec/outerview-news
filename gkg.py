@@ -16,6 +16,7 @@ import sys as _sys
 
 _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # `python3 -I` leaves the script's folder off the path
 import companies  # noqa: E402  (world-view docs/COMPANY-NEWS.md, row 80: the companies a headline names)
+import world  # noqa: E402  (world-view docs/WHO-CARRIED.md: the world's top stories by countries, not copies)
 import re
 import sys
 import time
@@ -135,6 +136,7 @@ _kinds = None
 # most PX_MAX). Every "most carried" order (top.json, the topic files' covered half, a country's top, the search
 # file) ranks by separate links first, then outlets, then time; top.json takes stories with 3 or more.
 PX_MAX = 300
+WORLD_MIN = 20  # events told in 3 or more countries (world.py): fewer than this and the old order stands in
 # Search the news (world-view docs/NEWS-SEARCH.md, row 75): one file of the day's most carried stories, short, for
 # the site's search. In its own folder, so nothing that reads the tiles folder takes it for a tile.
 FIND_DIR = 'find'
@@ -1067,14 +1069,18 @@ def main(out_dir):
         except Exception:  # noqa: BLE001
             pass
 
-    # The world right now: the stories with the most separate links in the last 24 hours, across every tile.
+    # The world right now (world.py): the events newsrooms of the most countries tell in their own words. When fewer than
+    # WORLD_MIN are found (a thin day, or a fault), the old order stands in: the stories with the most separate links.
     top = []
+    every = []
     for name in os.listdir(out_dir):
         if not name.endswith('.json') or name in NOT_TILES:
             continue
         try:
             with open(os.path.join(out_dir, name), encoding='utf-8') as f:
                 for s in json.load(f).get('s', []):
+                    if s['ts'] >= cutoff:
+                        every.append(s)
                     if s.get('n', 1) >= 3 and separate(s) >= 3:
                         top.append(s)
         except Exception:  # noqa: BLE001
@@ -1089,8 +1095,16 @@ def main(out_dir):
         ranked.append(s)
         if len(ranked) >= 60:
             break
+    by = 'links'
+    try:
+        told = world.world_top(every)
+        if len(told) >= WORLD_MIN:
+            ranked, by = told, 'countries'
+        print('world events:', len(told), '| shown by', by, '|', told[0]['t'][:80] if told else '')
+    except Exception as e:  # noqa: BLE001  (the old order stands in)
+        print('world order not read:', e)
     with open(os.path.join(out_dir, 'top.json'), 'w', encoding='utf-8') as f:
-        json.dump({'updated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'source': 'GDELT', 's': finish(ranked)}, f, ensure_ascii=False, separators=(',', ':'))
+        json.dump({'updated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'source': 'GDELT', 'by': by, 's': finish(ranked)}, f, ensure_ascii=False, separators=(',', ':'))
 
     with open(os.path.join(out_dir, 'index.json'), 'w', encoding='utf-8') as f:
         tiles = sorted(n[:-5] for n in os.listdir(out_dir) if n.endswith('.json') and n not in NOT_TILES)
