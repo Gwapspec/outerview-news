@@ -1,0 +1,728 @@
+{
+ "total": {
+  "at": "2026-12-22T00:59:55.377Z",
+  "origin": "https://outerview.world",
+  "cities": 20,
+  "news": {
+   "headlines": 440,
+   "readable": 404,
+   "firstTwelve": 234,
+   "firstTwelveReadable": 219
+  },
+  "events": {
+   "citiesWithNone": [
+    "São Paulo",
+    "Buenos Aires",
+    "Cairo",
+    "Lagos",
+    "Nairobi",
+    "Mumbai",
+    "Bangkok",
+    "Shanghai",
+    "Tokyo"
+   ],
+   "week": 3573,
+   "fromCityCalendars": 1133,
+   "citiesWithACalendar": [
+    "Paris"
+   ]
+  },
+  "stay": {
+   "rows": 771,
+   "pictured": 37,
+   "priced": 0,
+   "readable": 750,
+   "citiesUnderTen": []
+  },
+  "eat": {
+   "rows": 792,
+   "readable": 747
+  },
+  "fares": {
+   "priced": 20,
+   "paying": 0
+  }
+ },
+ "rows": [
+  {
+   "city": "New York",
+   "news": {
+    "n": 23,
+    "readable": 23,
+    "first": 12,
+    "firstReadable": 12
+   },
+   "events": {
+    "week": 1883,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 39,
+    "picture": 1,
+    "readable": 39,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 0,
+    "readable": 40
+   },
+   "fare": {
+    "usd": 462,
+    "from": "LON",
+    "ageHours": 25,
+    "pays": false
+   }
+  },
+  {
+   "city": "Los Angeles",
+   "news": {
+    "n": 23,
+    "readable": 23,
+    "first": 12,
+    "firstReadable": 12
+   },
+   "events": {
+    "week": 265,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 40,
+    "picture": 2,
+    "readable": 40,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 0,
+    "readable": 40
+   },
+   "fare": {
+    "usd": 218,
+    "from": "NYC",
+    "ageHours": 25,
+    "pays": false
+   }
+  },
+  {
+   "city": "Mexico City",
+   "news": {
+    "n": 23,
+    "readable": 23,
+    "first": 12,
+    "firstReadable": 12
+   },
+   "events": {
+    "week": 189,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 40,
+    "picture": 1,
+    "readable": 40,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 0,
+    "readable": 40
+   },
+   "fare": {
+    "usd": 346,
+    "from": "NYC",
+    "ageHours": 30,
+    "pays": false
+   }
+  },
+  {
+   "city": "São Paulo",
+   "news": {
+    "n": 23,
+    "readable": 23,
+    "first": 12,
+    "firstReadable": 12
+   },
+   "events": {
+    "week": 0,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 40,
+    "picture": 0,
+    "readable": 40,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 1,
+    "readable": 40
+   },
+   "fare": {
+    "usd": 503,
+    "from": "NYC",
+    "ageHours": 128,
+    "pays": false
+   }
+  },
+  {
+   "city": "Buenos Aires",
+   "news": {
+    "n": 23,
+    "readable": 23,
+    "first": 12,
+    "firstReadable": 12
+   },
+   "events": {
+    "week": 0,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 23,
+    "picture": 0,
+    "readable": 23,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 1,
+    "readable": 40
+   },
+   "fare": {
+    "usd": 943,
+    "from": "NYC",
+    "ageHours": 86,
+    "pays": false
+   }
+  },
+  {
+   "city": "London",
+   "news": {
+    "n": 23,
+    "readable": 23,
+    "first": 12,
+    "firstReadable": 12
+   },
+   "events": {
+    "week": 944,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 40,
+    "picture": 9,
+    "readable": 40,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 1,
+    "readable": 40
+   },
+   "fare": {
+    "usd": 482,
+    "from": "NYC",
+    "ageHours": 8,
+    "pays": false
+   }
+  },
+  {
+   "city": "Paris",
+   "news": {
+    "n": 6,
+    "readable": 6,
+    "first": 6,
+    "firstReadable": 6
+   },
+   "events": {
+    "week": 0,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": 1133,
+    "cityRows": 100,
+    "citySource": "City of Paris"
+   },
+   "stay": {
+    "n": 40,
+    "picture": 5,
+    "readable": 40,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 1,
+    "readable": 39
+   },
+   "fare": {
+    "usd": 363,
+    "from": "NYC",
+    "ageHours": 28,
+    "pays": false
+   }
+  },
+  {
+   "city": "Berlin",
+   "news": {
+    "n": 23,
+    "readable": 23,
+    "first": 12,
+    "firstReadable": 12
+   },
+   "events": {
+    "week": 24,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 40,
+    "picture": 5,
+    "readable": 40,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 0,
+    "readable": 40
+   },
+   "fare": {
+    "usd": 543,
+    "from": "NYC",
+    "ageHours": 28,
+    "pays": false
+   }
+  },
+  {
+   "city": "Madrid",
+   "news": {
+    "n": 23,
+    "readable": 23,
+    "first": 12,
+    "firstReadable": 12
+   },
+   "events": {
+    "week": 93,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 40,
+    "picture": 2,
+    "readable": 40,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 3,
+    "readable": 40
+   },
+   "fare": {
+    "usd": 473,
+    "from": "NYC",
+    "ageHours": 37,
+    "pays": false
+   }
+  },
+  {
+   "city": "Rome",
+   "news": {
+    "n": 23,
+    "readable": 23,
+    "first": 12,
+    "firstReadable": 12
+   },
+   "events": {
+    "week": 8,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 40,
+    "picture": 0,
+    "readable": 40,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 0,
+    "readable": 40
+   },
+   "fare": {
+    "usd": 459,
+    "from": "NYC",
+    "ageHours": 12,
+    "pays": false
+   }
+  },
+  {
+   "city": "Istanbul",
+   "news": {
+    "n": 23,
+    "readable": 23,
+    "first": 12,
+    "firstReadable": 12
+   },
+   "events": {
+    "week": 124,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 40,
+    "picture": 0,
+    "readable": 40,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 0,
+    "readable": 40
+   },
+   "fare": {
+    "usd": 612,
+    "from": "NYC",
+    "ageHours": 66,
+    "pays": false
+   }
+  },
+  {
+   "city": "Cairo",
+   "news": {
+    "n": 23,
+    "readable": 18,
+    "first": 12,
+    "firstReadable": 8
+   },
+   "events": {
+    "week": 0,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 39,
+    "picture": 3,
+    "readable": 37,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 0,
+    "readable": 36
+   },
+   "fare": {
+    "usd": 381,
+    "from": "NYC",
+    "ageHours": 19,
+    "pays": false
+   }
+  },
+  {
+   "city": "Lagos",
+   "news": {
+    "n": 23,
+    "readable": 23,
+    "first": 12,
+    "firstReadable": 12
+   },
+   "events": {
+    "week": 0,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 40,
+    "picture": 0,
+    "readable": 40,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 0,
+    "readable": 40
+   },
+   "fare": {
+    "usd": 858,
+    "from": "NYC",
+    "ageHours": 36,
+    "pays": false
+   }
+  },
+  {
+   "city": "Nairobi",
+   "news": {
+    "n": 23,
+    "readable": 23,
+    "first": 12,
+    "firstReadable": 12
+   },
+   "events": {
+    "week": 0,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 32,
+    "picture": 1,
+    "readable": 32,
+    "priced": 0
+   },
+   "eat": {
+    "n": 32,
+    "picture": 0,
+    "readable": 32
+   },
+   "fare": {
+    "usd": 651,
+    "from": "NYC",
+    "ageHours": 96,
+    "pays": false
+   }
+  },
+  {
+   "city": "Dubai",
+   "news": {
+    "n": 23,
+    "readable": 19,
+    "first": 12,
+    "firstReadable": 12
+   },
+   "events": {
+    "week": 5,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 40,
+    "picture": 0,
+    "readable": 40,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 0,
+    "readable": 40
+   },
+   "fare": {
+    "usd": 495,
+    "from": "NYC",
+    "ageHours": 29,
+    "pays": false
+   }
+  },
+  {
+   "city": "Mumbai",
+   "news": {
+    "n": 23,
+    "readable": 22,
+    "first": 12,
+    "firstReadable": 12
+   },
+   "events": {
+    "week": 0,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 40,
+    "picture": 0,
+    "readable": 40,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 0,
+    "readable": 40
+   },
+   "fare": {
+    "usd": 731,
+    "from": "NYC",
+    "ageHours": 31,
+    "pays": false
+   }
+  },
+  {
+   "city": "Bangkok",
+   "news": {
+    "n": 20,
+    "readable": 16,
+    "first": 12,
+    "firstReadable": 12
+   },
+   "events": {
+    "week": 0,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 40,
+    "picture": 0,
+    "readable": 40,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 0,
+    "readable": 32
+   },
+   "fare": {
+    "usd": 627,
+    "from": "NYC",
+    "ageHours": 28,
+    "pays": false
+   }
+  },
+  {
+   "city": "Shanghai",
+   "news": {
+    "n": 23,
+    "readable": 6,
+    "first": 12,
+    "firstReadable": 3
+   },
+   "events": {
+    "week": 0,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 38,
+    "picture": 2,
+    "readable": 33,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 0,
+    "readable": 35
+   },
+   "fare": {
+    "usd": 827,
+    "from": "NYC",
+    "ageHours": 28,
+    "pays": false
+   }
+  },
+  {
+   "city": "Tokyo",
+   "news": {
+    "n": 23,
+    "readable": 19,
+    "first": 12,
+    "firstReadable": 11
+   },
+   "events": {
+    "week": 0,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 40,
+    "picture": 5,
+    "readable": 26,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 1,
+    "readable": 13
+   },
+   "fare": {
+    "usd": 745,
+    "from": "NYC",
+    "ageHours": 61,
+    "pays": false
+   }
+  },
+  {
+   "city": "Sydney",
+   "news": {
+    "n": 23,
+    "readable": 22,
+    "first": 12,
+    "firstReadable": 11
+   },
+   "events": {
+    "week": 38,
+    "meetups": 0,
+    "source": "Ticketmaster",
+    "cityToday": null,
+    "cityRows": null,
+    "citySource": null
+   },
+   "stay": {
+    "n": 40,
+    "picture": 1,
+    "readable": 40,
+    "priced": 0
+   },
+   "eat": {
+    "n": 40,
+    "picture": 0,
+    "readable": 40
+   },
+   "fare": {
+    "usd": 1025,
+    "from": "NYC",
+    "ageHours": 46,
+    "pays": false
+   }
+  }
+ ]
+}
