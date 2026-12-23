@@ -1,0 +1,31 @@
+# How common each word is in headlines on an ordinary day, per language (usual.py; world-view docs/ONE-EVENT.md, "The
+# biggest story of the day"). Once a week, from three weeks of GDELT's own files. Published on the `usual` branch,
+# rewritten each run; the news job reads it when it weighs the day's words, and works as before without it.
+name: usual
+on:
+  schedule:
+    - cron: '20 2 * * 2'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  usual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: python3 -I usual.py out
+      - name: Publish the usual branch
+        working-directory: out
+        run: |
+          printf '# Ordinary words\n\nHow common each word stem is in headlines on an ordinary day, per language, per million. Made by usual.py from the GDELT Project'"'"'s files (https://www.gdeltproject.org). See usual.py on main.\n' > README.md
+          git init -q
+          git checkout -q --orphan fresh
+          git config user.name "outerview-usual"
+          git config user.email "usual@outerview.world"
+          git add -A
+          git commit -q -m "usual $(date -u +%F)"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" fresh:usual

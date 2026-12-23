@@ -10,7 +10,11 @@ letters, digits and marks; a script written without spaces (Chinese, Japanese, T
 characters; a number of two digits or more whole; any other word of three letters or more as its first five.
 test_words.py holds the same examples as web/shared/events.test.ts.
 
-Run: python3 -I words.py out/tiles   (after gkg.py; reads the tiles only, writes one file, never fails the job)
+A word is weighed by how rare it is on an ordinary day (2026-12-23, world-view docs/ONE-EVENT.md, "The biggest story of
+the day"): with `usual.json` beside it (usual.py, once a week) a word's count for today is lowered to its ordinary share
+of today's headlines, never raised. Without that file, or for a language it does not hold, the count is today's own.
+
+Run: python3 -I words.py out/tiles [usual.json]   (after gkg.py; writes one file, never fails the job)
 """
 import json
 import os
@@ -94,7 +98,37 @@ def table(rows):
     return langs
 
 
-def main(out_dir):
+def ordinary(langs, usual):
+    """Each count lowered to what the word's ordinary share makes of today's headlines. A stem the ordinary days do not
+    list is as rare as their floor. What falls under MIN_COUNT leaves the table: a stem not listed is rare."""
+    lowered = 0
+    for lang, tb in langs.items():
+        u = (usual.get('langs') or {}).get(lang)
+        if not u:
+            continue
+        floor = usual.get('floor') or 0
+        w = {}
+        for st, c in tb['w'].items():
+            c2 = min(c, round(tb['n'] * (u['w'].get(st) or floor) / 1e6))
+            lowered += c2 < c
+            if c2 >= MIN_COUNT:
+                w[st] = c2
+        tb['w'] = w
+    return lowered
+
+
+def read_usual(path):
+    """The ordinary days, when the file is there, of this rule, and two months old at most; else None."""
+    try:
+        with open(path, encoding='utf-8') as f:
+            u = json.load(f)
+        age = datetime.now(timezone.utc) - datetime.strptime(u['updated'], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
+        return u if u.get('rule') == RULE and age.days <= 60 else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def main(out_dir, usual_path=None):
     rows = []
     seen = set()
     for name in sorted(os.listdir(out_dir)):
@@ -114,15 +148,17 @@ def main(out_dir):
     if not langs:
         print('word weights: no language with enough headlines; nothing written')
         return
+    usual = read_usual(usual_path) if usual_path else None
+    lowered = ordinary(langs, usual) if usual else 0
     os.makedirs(os.path.join(out_dir, 'words'), exist_ok=True)
     path = os.path.join(out_dir, 'words', 'day.json')
     with open(path, 'w', encoding='utf-8') as f:
-        json.dump({'updated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'rule': RULE, 'rows': len(rows), 'source': 'GDELT', 'langs': langs}, f, ensure_ascii=False, separators=(',', ':'))
-    print('word weights: headlines', len(rows), '| languages', len(langs), '| stems', sum(len(v['w']) for v in langs.values()), '| bytes', os.path.getsize(path))
+        json.dump({'updated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'rule': RULE, 'rows': len(rows), 'source': 'GDELT', **({'usual': usual['updated']} if usual else {}), 'langs': langs}, f, ensure_ascii=False, separators=(',', ':'))
+    print('word weights: headlines', len(rows), '| languages', len(langs), '| stems', sum(len(v['w']) for v in langs.values()), '| bytes', os.path.getsize(path), '| ordinary days', (usual or {}).get('updated', 'none'), '| lowered', lowered)
 
 
 if __name__ == '__main__':
     try:
-        main(sys.argv[1] if len(sys.argv) > 1 else 'tiles')
+        main(sys.argv[1] if len(sys.argv) > 1 else 'tiles', sys.argv[2] if len(sys.argv) > 2 else None)
     except Exception as e:  # noqa: BLE001  (the weights are extra: the tiles are already written)
         print('word weights not written:', e)

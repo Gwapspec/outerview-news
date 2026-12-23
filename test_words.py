@@ -43,4 +43,30 @@ with tempfile.TemporaryDirectory() as d:
 with tempfile.TemporaryDirectory() as d:
     w.main(d)
     ok(not os.path.exists(os.path.join(d, 'words')), 'no headlines: nothing is written')
+
+# an ordinary day (usual.py): the name of the day's biggest story keeps the weight it has on other days
+import sys as _sys  # noqa: E402
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import usual as us  # noqa: E402
+days = {}
+for k in range(21):
+    big_day = k < 3  # the story fills three days of the twenty-one
+    rows = [{'t': 'Council votes on road plan %d' % i, 'lg': 'eng'} for i in range(300)] + [{'t': 'Actor Eastwood dies at home %d' % i, 'lg': 'eng'} for i in range(60 if big_day else 0)]
+    days['d%02d' % k] = us.day_counts(rows)
+u = {'updated': w.datetime.now(w.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'rule': w.RULE, 'floor': us.FLOOR, 'langs': us.usual(days)}
+ok('eastw' not in u['langs']['eng']['w'], 'a story of three days is not an ordinary word')
+ok(u['langs']['eng']['w']['counc'] > 900000, 'a word of every day is')
+today = w.table([('Council votes on road plan %d' % i, 'eng') for i in range(3000)] + [('Actor Eastwood dies at home %d' % i, 'eng') for i in range(100)])
+ok(today['eng']['w']['eastw'] == 100, 'today it is in 3% of the headlines')
+w.ordinary(today, u)
+ok('eastw' not in today['eng']['w'] and 2900 < today['eng']['w']['counc'] <= 3000, 'with the ordinary days it is rare again, and the common word stays common (never raised)')
+other = w.table([('Tormenta en la costa %d' % i, 'spa') for i in range(60)])
+w.ordinary(other, u)
+ok(other['spa']['w']['torme'] == 60, 'a language the ordinary days do not hold keeps its own counts')
+few = us.usual({'d%02d' % k: us.day_counts([{'t': 'Kort nyhet om vaeret %d' % i, 'lg': 'nor'} for i in range(100)]) for k in range(21)})
+ok(few == {}, 'a language with fewer than 3,000 headlines has no ordinary day')
+sl = us.slots(w.datetime(2026, 12, 23, 9, tzinfo=w.timezone.utc))
+ok(len(sl) == 21 and sl[0][0] == '2026-12-22' and all(len(x) == 4 for _, x in sl) and all(len(s) == 14 and s[-4:-2] in ('00', '15', '30', '45') for _, x in sl for s in x), 'four files a day, from yesterday back, on the quarter hours GDELT writes')
+with tempfile.TemporaryDirectory() as d:
+    ok(w.read_usual(os.path.join(d, 'none.json')) is None, 'no file: today\'s own counts')
 print('all ok')
