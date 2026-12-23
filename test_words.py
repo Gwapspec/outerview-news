@@ -71,7 +71,7 @@ ok(other['spa']['w']['torme'] == 60, 'a language the ordinary days do not hold k
 few = us.usual({(w.datetime(2026, 12, 2) + us.timedelta(days=k)).strftime('%Y-%m-%d'): us.day_counts([{'t': 'Kort nyhet om vaeret %d' % i, 'lg': 'nor'} for i in range(100)]) for k in range(21)})
 ok(few == {}, 'a language with fewer than 3,000 headlines has no ordinary day')
 sl = us.slots(w.datetime(2026, 12, 23, 9, tzinfo=w.timezone.utc))
-ok(len(sl) == 21 and sl[0][0] == '2026-12-22' and all(len(x) == 4 for _, x in sl) and all(len(s) == 14 and s[-4:-2] in ('00', '15', '30', '45') for _, x in sl for s in x), 'four files a day, from yesterday back, on the quarter hours GDELT writes')
+ok(len(sl) == 21 and sl[0][0] == '2026-12-22' and all(len(x) == 12 and len(set(x)) == 12 for _, x in sl) and all(len(s) == 14 and s[-4:-2] in ('00', '15', '30', '45') for _, x in sl for s in x), 'twelve files a day, from yesterday back, on the quarter hours GDELT writes')
 with tempfile.TemporaryDirectory() as d:
     ok(w.read_usual(os.path.join(d, 'none.json')) is None, 'no file: today\'s own counts')
 print('all ok')

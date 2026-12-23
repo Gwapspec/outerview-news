@@ -6,14 +6,14 @@ that measure turns against itself: Clint Eastwood died, "Clint" and "Eastwood" s
 headlines, a word in more than 1% weighs nothing, and 14 of the 23 rows of every place near Los Angeles were the same
 death. A name is evidence because it is rare on an ordinary day. This file says what an ordinary day is.
 
-It reads four 15-minute files a day of GDELT's GKG for the last three weeks (yesterday back, the hour moving from day to
+It reads twelve 15-minute files a day of GDELT's GKG for the last three weeks (yesterday back, the hour moving from day to
 day), the same rows the tiles are made of (gkg.py's parse: a headline with a place). For each word stem: its share of
 the headlines, the four days it was most common left out. So a story that fills two or three days does not become
 "ordinary". A word that comes back on one weekday ("mardi", "martes", a weekly draw) is ordinary on that day: its share
-is never under the least it had on that weekday's days. words.py then lowers the count of a word that surges today, and
+is never under the middle one of that weekday's three days (one day of a big story does not move the middle). words.py then lowers the count of a word that surges today, and
 of no other, to its ordinary one.
 
-Run: python3 -I usual.py out   (writes out/usual.json; about 170 files, ten minutes; standard library only)
+Run: python3 -I usual.py out   (writes out/usual.json; about 500 files, four minutes; standard library only)
 """
 import json
 import os
@@ -35,11 +35,11 @@ BASE = 'https://data.gdeltproject.org/gdeltv2/'
 
 
 def slots(today, days=DAYS):
-    """The files to read: four a day, six hours apart, the first hour moving with the day."""
+    """The files to read: twelve a day, two hours apart, the first hour and the quarter moving with the day."""
     out = []
     for k in range(1, days + 1):
         d = today - timedelta(days=k)
-        out.append((d.strftime('%Y-%m-%d'), [d.strftime('%Y%m%d') + '%02d%02d00' % ((h + k) % 24, 15 * (k % 4)) for h in (0, 6, 12, 18)]))
+        out.append((d.strftime('%Y-%m-%d'), [d.strftime('%Y%m%d') + '%02d%02d00' % ((h + k) % 24, 15 * (k % 4)) for h in range(0, 24, 2)]))
     return out
 
 
@@ -62,7 +62,7 @@ def usual(days):
             by = sorted(((c.get(st, 0) / n, c.get(st, 0), n) for n, c in mine), key=lambda x: -x[0])
             rest = by[DROP:] if len(by) > DROP + 3 else by[1:]
             share = 1e6 * sum(c for _, c, _ in rest) / max(1, sum(n for _, _, n in rest))
-            share = max([share] + [1e6 * min(c.get(st, 0) / n for n, c in v) for v in week])
+            share = max([share] + [1e6 * sorted(c.get(st, 0) / n for n, c in v)[(len(v) - 1) // 2] for v in week])
             if share >= FLOOR:
                 w[st] = round(share)
         langs[lang] = {'n': total, 'w': w}
@@ -98,7 +98,7 @@ def read(stamp):
 def main(out_dir):
     t0 = time.time()
     days = {}
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(6) as pool:
         for day, stamps in slots(datetime.now(timezone.utc)):
             rows = [r for part in pool.map(read, stamps) for r in part]
             if rows:
