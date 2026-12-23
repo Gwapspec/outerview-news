@@ -70,6 +70,57 @@ def one_place(ours, theirs, h, city_words):
     return head != theirs and bool(x) and x == core(head, h.fold, city_words)
 
 
+# What a page's first sentence says of a place that takes no guests: it was one, it never opened, or it is the state's.
+# Found on the first run (2026-12-23): Ryugyong Hotel (never opened), the Mirage (closed 2024), Le Gavroche (closed 2024),
+# Lloyd's Coffee House (the 1700s), Akasaka Palace and Blair House (a state's own guest houses).
+WIKIS = ('en', 'fr', 'de', 'es', 'it', 'ja')
+IS_WAS = {
+    'en': (r'\b(?:is|are|remains)\b', r'\b(?:was|were)\b', r'\b(?:is|are) (?:an?|the)?\s*(?:(?!in\b|on\b|at\b|of\b|located\b|housed\b|built\b)[\w-]+,?\s+){0,4}(?:former|defunct|abandoned|unfinished|demolished|closed|disused|proposed|derelict)\b|official residence|state guest ?house|under construction|never opened|permanently closed|has been closed|(?:stood|operated) (?:in|at|from|until)'),
+    'fr': (r'\b(?:est|sont)\b', r'\b(?:\u00e9tait|\u00e9taient|fut)\b', r"\b(?:est|sont) (?:une? |l')?(?:\w+\s+){0,2}ancien(?:ne)?s?\b|abandonn\u00e9|d\u00e9moli|r\u00e9sidence officielle"),
+    'de': (r'\b(?:ist|sind)\b', r'\b(?:war|waren)\b', r'\behemalige[rsn]?\b|\babgerissen|G\u00e4stehaus der Regierung'),
+    'es': (r'\b(?:es|son)\b', r'\b(?:fue|era|fueron)\b', r'\b(?:es|son) (?:una? |el |la )?(?:\w+\s+){0,2}antigu[oa]\b|abandonado|demolido|residencia oficial'),
+    'it': (r'(?:^|\s)(?:\u00e8|sono)\b', r'\b(?:era|fu|furono)\b', r'\bex[ -](?:hotel|albergo|ristorante)|abbandonat|demolit'),
+    'ja': (r'(?!)', r'\u3060\u3063\u305f|\u3067\u3042\u3063\u305f|\u304b\u3064\u3066', r'\u8fce\u8cd3|\u9589\u5e97|\u9589\u9928|\u5ec3\u696d'),
+}
+GONE_DESC = re.compile(r'^(?:an? |the )?(?:\w+ )?(?:former|defunct|demolished|abandoned|closed|unfinished|proposed|destroyed)\b|\b(?:former|defunct|demolished) (?:hotel|restaurant|pub|bar|caf[e\u00e9]|coffee ?house|building)|state guest ?house|official residence|^(?:ancien|ehemalig|antiguo)', re.I)
+
+
+def says_gone(lang, text):
+    """Whether a page's first words say the place is no more, or takes no guests. The first verb decides: "is a hotel ...
+    built when it was" is open, "was a restaurant" is not."""
+    if not text:
+        return False
+    first = re.sub(r'\([^()]*\)', ' ', text)[:420]
+    now, then, words = IS_WAS[lang]
+    if re.search(words, first, re.I):
+        return True
+    a, b = re.search(now, first), re.search(then, first)
+    return bool(b) and (a is None or b.start() < a.start())
+
+
+def first_words(h, titles):
+    """{(lang, title): the first sentence} of Wikipedia pages, 20 a call."""
+    out = {}
+    for lang in WIKIS:
+        mine = sorted({t for la, t in titles if la == lang})
+        for i in range(0, len(mine), 20):
+            part = mine[i:i + 20]
+            for attempt in range(3):
+                try:
+                    res = h.post_json(f'https://{lang}.wikipedia.org/w/api.php', {'action': 'query', 'format': 'json', 'formatversion': '2', 'prop': 'extracts', 'exintro': '1', 'explaintext': '1', 'exsentences': '2', 'exlimit': '20', 'titles': '|'.join(part), 'maxlag': '5'})
+                    if 'error' in res:
+                        raise RuntimeError(res['error'].get('code'))
+                    back = {n['to']: n['from'] for n in res.get('query', {}).get('normalized', [])}
+                    for pg in res.get('query', {}).get('pages', []):
+                        out[(lang, back.get(pg['title'], pg['title']))] = pg.get('extract') or ''
+                    break
+                except Exception as e:  # noqa: BLE001
+                    print(f'  {lang} pages {i}: {e}', flush=True)
+                    time.sleep(8 * (attempt + 1))
+            time.sleep(0.4)
+    return out
+
+
 def sparql(h, qid):
     q = f'SELECT ?h ?c ?i ?n WHERE {{ ?h wdt:P31/wdt:P279* wd:{qid} ; wdt:P18 ?i ; wdt:P625 ?c ; wikibase:sitelinks ?n }}'
     for attempt in range(4):
@@ -110,12 +161,16 @@ def entities(h, ids):
         part = ids[i:i + 50]
         for attempt in range(4):
             try:
-                res = h.post_json(API, {'action': 'wbgetentities', 'format': 'json', 'props': 'labels|aliases|claims', 'ids': '|'.join(part), 'maxlag': '5'})
+                res = h.post_json(API, {'action': 'wbgetentities', 'format': 'json', 'props': 'labels|aliases|claims|descriptions|sitelinks', 'sitefilter': '|'.join(f'{w}wiki' for w in WIKIS), 'ids': '|'.join(part), 'maxlag': '5'})
                 if 'error' in res:
                     raise RuntimeError(res['error'].get('code'))
                 for q, e in (res.get('entities') or {}).items():
-                    names = {x['value'] for x in (e.get('labels') or {}).values()} | {x['value'] for xs in (e.get('aliases') or {}).values() for x in xs}
-                    out[q] = {'names': names, 'gone': any(p in (e.get('claims') or {}) for p in ENDED)}
+                    labels = {x['value'] for x in (e.get('labels') or {}).values()}
+                    names = labels | {x['value'] for xs in (e.get('aliases') or {}).values() for x in xs}
+                    desc = [x['value'] for la, x in (e.get('descriptions') or {}).items() if la in ('en', 'en-gb', 'fr', 'de', 'es')]
+                    links = e.get('sitelinks') or {}
+                    page = next(((w, links[f'{w}wiki']['title']) for w in WIKIS if f'{w}wiki' in links), None)
+                    out[q] = {'labels': labels, 'names': names, 'page': page, 'gone': any(p in (e.get('claims') or {}) for p in ENDED) or any(GONE_DESC.search(d) for d in desc)}
                 break
             except Exception as e:  # noqa: BLE001
                 print(f'  items {i}: {e}', flush=True)
@@ -202,11 +257,24 @@ def main():
         same = [(m, shelf, r) for m, shelf, r in got if any(one_place(x, r[1], h, words) for x in it['names'])]
         if not same:
             continue
-        m, shelf, r = min(same, key=lambda x: (x[0] > 60, -x[2][6], x[0]))  # on the spot first, then the surest, then the nearest
+        # Its very name first ("Bellagio", not "Bellagio - Showroom Bar"), then on the spot, then the surest, then the nearest.
+        own = {frozenset(core(x, h.fold, words)) for x in it['labels']} - {frozenset()}
+        whole = {h.fold(x) for x in it['labels']}
+        exact = lambda r: h.fold(r[1]) in whole or core(r[1], h.fold, words) in own  # noqa: E731
+        m, shelf, r = min(same, key=lambda x: (not exact(x[2]), x[0] > 60, -x[2][6], x[0]))
         mine = (spots[q]['n'], -m, q, shelf, r)
         if r[0] not in best or mine[:2] > best[r[0]][:2]:
             best[r[0]] = mine
-    print(f'{len(best)} places agree on name and spot', flush=True)
+    print(f'{len(best)} places agree on name and spot, {time.time() - t0:.0f} s', flush=True)
+    pages = {b[2]: items[b[2]]['page'] for b in best.values() if items[b[2]]['page']}
+    said = first_words(h, set(pages.values()))
+    gone = {o: b for o, b in best.items() if b[2] in pages and says_gone(pages[b[2]][0], said.get(pages[b[2]], ''))}
+    for o in gone:
+        del best[o]
+    print(f'{len(pages)} have a page we read ({len(said)} answered), {len(gone)} say the place is gone or takes no guests, {time.time() - t0:.0f} s', flush=True)
+    with open(os.path.join(OUT, 'gone.jsonl'), 'w', encoding='utf-8') as f:
+        for b in sorted(gone.values(), key=lambda b: -b[0]):
+            f.write(json.dumps({'name': b[4][1], 'wd': b[2], 'n': b[0], 'page': pages[b[2]], 'said': said.get(pages[b[2]], '')[:240]}, ensure_ascii=False) + '\n')
     credits = h.commons_credits(sorted({spots[b[2]]['file'] for b in best.values()}))
     out = []
     for oid, (n, _m, q, shelf, r) in best.items():
