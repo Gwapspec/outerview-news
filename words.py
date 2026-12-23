@@ -11,8 +11,8 @@ characters; a number of two digits or more whole; any other word of three letter
 test_words.py holds the same examples as web/shared/events.test.ts.
 
 A word is weighed by how rare it is on an ordinary day (2026-12-23, world-view docs/ONE-EVENT.md, "The biggest story of
-the day"): with `usual.json` beside it (usual.py, once a week) a word's count for today is lowered to its ordinary share
-of today's headlines, never raised. Without that file, or for a language it does not hold, the count is today's own.
+the day"): with `usual.json` beside it (usual.py, once a week) a word that surges today is given its ordinary share of
+today's headlines. Without that file, or for a language it does not hold, every count is today's own.
 
 Run: python3 -I words.py out/tiles [usual.json]   (after gkg.py; writes one file, never fails the job)
 """
@@ -27,6 +27,8 @@ RULE = 1
 MIN_HEADLINES = 50   # a language with fewer has no table: the site then folds only near-identical headlines
 MIN_COUNT = 3
 MAX_STEMS = 3000
+SURGE = 8            # a word of the day: this many times its ordinary share ...
+SURGE_SHARE = 0.01   # ... and in this share of the day's headlines, where it would weigh nothing (COMMON in events.ts)
 TILE = re.compile(r'^-?\d+_-?\d+\.json$')
 POSSESSIVE = re.compile("['\u2019]s(?![^\\W_])")  # the 's of "Trump's", not the start of a quoted word
 NOSPACE = re.compile('[぀-ヿ㐀-䶿一-鿿฀-໿က-႟ក-៿]')
@@ -99,21 +101,24 @@ def table(rows):
 
 
 def ordinary(langs, usual):
-    """Each count lowered to what the word's ordinary share makes of today's headlines. A stem the ordinary days do not
-    list is as rare as their floor. What falls under MIN_COUNT leaves the table: a stem not listed is rare."""
-    lowered = 0
+    """The words that surge today, and only they, are given their ordinary count: a word in SURGE times as many
+    headlines as on an ordinary day, and in SURGE_SHARE of today's or more. A stem the ordinary days do not list is as
+    rare as their floor. A number is never one (a date, an age, a score). What falls under MIN_COUNT leaves the table:
+    a stem not listed is rare. Lowering every word was tried and made five wrong folds on the lists read by hand."""
+    lowered = {}
     for lang, tb in langs.items():
         u = (usual.get('langs') or {}).get(lang)
         if not u:
             continue
-        floor = usual.get('floor') or 0
-        w = {}
-        for st, c in tb['w'].items():
-            c2 = min(c, round(tb['n'] * (u['w'].get(st) or floor) / 1e6))
-            lowered += c2 < c
-            if c2 >= MIN_COUNT:
-                w[st] = c2
-        tb['w'] = w
+        for st, c in list(tb['w'].items()):
+            o = round(tb['n'] * (u['w'].get(st) or usual.get('floor') or 0) / 1e6)
+            if st.isdecimal() or c < SURGE_SHARE * tb['n'] or c < SURGE * max(1, o):
+                continue
+            lowered.setdefault(lang, []).append(st)
+            if o >= MIN_COUNT:
+                tb['w'][st] = o
+            else:
+                del tb['w'][st]
     return lowered
 
 
@@ -149,12 +154,12 @@ def main(out_dir, usual_path=None):
         print('word weights: no language with enough headlines; nothing written')
         return
     usual = read_usual(usual_path) if usual_path else None
-    lowered = ordinary(langs, usual) if usual else 0
+    lowered = ordinary(langs, usual) if usual else {}
     os.makedirs(os.path.join(out_dir, 'words'), exist_ok=True)
     path = os.path.join(out_dir, 'words', 'day.json')
     with open(path, 'w', encoding='utf-8') as f:
         json.dump({'updated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'rule': RULE, 'rows': len(rows), 'source': 'GDELT', **({'usual': usual['updated']} if usual else {}), 'langs': langs}, f, ensure_ascii=False, separators=(',', ':'))
-    print('word weights: headlines', len(rows), '| languages', len(langs), '| stems', sum(len(v['w']) for v in langs.values()), '| bytes', os.path.getsize(path), '| ordinary days', (usual or {}).get('updated', 'none'), '| lowered', lowered)
+    print('word weights: headlines', len(rows), '| languages', len(langs), '| stems', sum(len(v['w']) for v in langs.values()), '| bytes', os.path.getsize(path), '| ordinary days', (usual or {}).get('updated', 'none'), '| words of the day', '; '.join(k + ': ' + ' '.join(v[:12]) for k, v in lowered.items()) or 'none')
 
 
 if __name__ == '__main__':

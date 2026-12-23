@@ -9,7 +9,9 @@ death. A name is evidence because it is rare on an ordinary day. This file says 
 It reads four 15-minute files a day of GDELT's GKG for the last three weeks (yesterday back, the hour moving from day to
 day), the same rows the tiles are made of (gkg.py's parse: a headline with a place). For each word stem: its share of
 the headlines, the four days it was most common left out. So a story that fills two or three days does not become
-"ordinary". words.py then lowers a word's count for today to its ordinary one, never raises it.
+"ordinary". A word that comes back on one weekday ("mardi", "martes", a weekly draw) is ordinary on that day: its share
+is never under the least it had on that weekday's days. words.py then lowers the count of a word that surges today, and
+of no other, to its ordinary one.
 
 Run: python3 -I usual.py out   (writes out/usual.json; about 170 files, ten minutes; standard library only)
 """
@@ -47,6 +49,11 @@ def usual(days):
     langs = {}
     for lang in sorted({lg for d in days.values() for lg in d}):
         mine = [d[lang] for d in days.values() if lang in d]
+        week = {}  # the days by weekday: three of each in three weeks
+        for day, d in days.items():
+            if lang in d:
+                week.setdefault(datetime.strptime(day, '%Y-%m-%d').weekday(), []).append(d[lang])
+        week = [v for v in week.values() if len(v) >= 2]
         total = sum(n for n, _ in mine)
         if total < MIN_HEADLINES or lang == 'und':
             continue
@@ -55,6 +62,7 @@ def usual(days):
             by = sorted(((c.get(st, 0) / n, c.get(st, 0), n) for n, c in mine), key=lambda x: -x[0])
             rest = by[DROP:] if len(by) > DROP + 3 else by[1:]
             share = 1e6 * sum(c for _, c, _ in rest) / max(1, sum(n for _, _, n in rest))
+            share = max([share] + [1e6 * min(c.get(st, 0) / n for n, c in v) for v in week])
             if share >= FLOOR:
                 w[st] = round(share)
         langs[lang] = {'n': total, 'w': w}
