@@ -170,6 +170,31 @@ def keep_names(nm, own):
     return out
 
 
+KNOWN = 'https://raw.githubusercontent.com/Gwapspec/outerview-news/known/known.jsonl'
+
+
+def known_places():
+    """The places people know (known.py, once a month) by the city nearest to each: the site lists them, and most are in no
+    seed file, so their hours, names and "closed for good" were never looked up. None when the file cannot be read."""
+    try:
+        text = urllib.request.urlopen(urllib.request.Request(KNOWN, headers={'user-agent': UA}), timeout=60).read().decode('utf-8')
+        out = {}
+        for line in text.split('\n'):
+            if line.strip():
+                r = json.loads(line)
+                out.setdefault(r['in'][0][0], []).append({k: r.get(k) for k in ('id', 'name', 'lat', 'lng', 'addr', 'locality')})
+        return out
+    except Exception as e:  # noqa: BLE001 - without it the run is as before
+        print(f'known: not read ({e})', flush=True)
+        return {}
+
+
+def with_known(places, known):
+    """A city's places and the known ones it does not hold yet, each once."""
+    have = {p.get('id') for p in places}
+    return places + [k for k in known if k['id'] not in have]
+
+
 def match(places, candidates, exact=False):
     """Each of our places to at most one OpenStreetMap object (the nearest with the same name within 80 m), and each
     object to at most one of our places (the nearest). `exact` (for names): the very name, spaces aside ("パークハイアット
@@ -320,10 +345,13 @@ def main(args):
     made = today.strftime('%Y-%m-%dT%H:%MZ')  # to the minute: two runs in a day are told apart
     done, total, unread, n_markets = {}, 0, 0, 0  # city -> (rows, {place id: wikidata id}, places, names, markets)
     ids = {}  # city -> our place ids (for Overture's closed ones)
+    known = known_places()
+    print(f'known: {sum(len(v) for v in known.values())} places in {len(known)} cities', flush=True)
     for i, city in enumerate(cities):
         places = our_places(city['id'])
         if not places:
             continue
+        places = with_known(places, known.get(city['id'], []))
         lats = [p['lat'] for p in places]
         lngs = [p['lng'] for p in places]
         box = (min(lngs) - MARGIN, min(lats) - MARGIN, max(lngs) + MARGIN, max(lats) + MARGIN)

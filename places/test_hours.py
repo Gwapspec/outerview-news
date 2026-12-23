@@ -43,3 +43,5 @@ own = h.fold(p['name'])
 nm = h.keep_names({'en': 'Royal Host', 'ja': 'ロイヤルホスト', '_': 'ロイヤルホスト'}, own)
 ok(nm == {'en': 'Royal Host'}, f'a branch keeps the chain\'s English name and drops the piece of its own ({nm})')
 print('all good')
+# The places people know join their city's own, each once
+ok([p['id'] for p in h.with_known([{'id': 'a'}, {'id': 'b'}], [{'id': 'b'}, {'id': 'c'}])] == ['a', 'b', 'c'], 'a known place already held is not listed twice')
