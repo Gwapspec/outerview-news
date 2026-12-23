@@ -1,0 +1,234 @@
+"""The places people know: hotels, restaurants, cafes, pubs and bars that have a Wikidata item with a free picture,
+matched to the same place in Overture Maps (world-view docs/KNOWN.md). Once a month.
+
+Why both: Wikidata says which hotels the world has written about and holds their photograph, but many of its "hotels" are
+old buildings that take no guests any more; Overture says which businesses stand there today, with street, site and phone.
+A place is listed only when both agree on its name and its spot.
+
+"Known" is a count, not a taste: `n` is how many Wikipedias and sister sites have a page about it.
+
+Reads: Wikidata (CC0) through its query service, one query a kind, and its API, 50 items a call; Overture Maps' newest place
+files (CDLA-Permissive-2.0, Apache-2.0, CC0), the rows near a Wikidata spot only; Wikimedia Commons for each picture's
+author and licence. Writes out/known.jsonl (one place a line) and out/index.json; the workflow publishes the `known` branch.
+
+    python3 -I places/known.py
+"""
+import csv
+import importlib.util
+import json
+import math
+import os
+import re
+import sys
+import time
+import urllib.parse
+
+import duckdb
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.environ.get('KNOWN_OUT', os.path.join(HERE, '..', 'out-known'))
+
+
+def load(name):
+    """A neighbour script by its path (python3 -I leaves this folder off the import path)."""
+    spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, name + '.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+KINDS = {'stay': 'Q27686', 'eat': 'Q11707', 'cafe': 'Q30022', 'pub': 'Q212198', 'bar': 'Q187456'}
+NEAR_M = {'stay': 300, 'food': 150}
+API = 'https://www.wikidata.org/w/api.php'
+TOPS = ('food_and_drink', 'restaurant', 'cafe', 'casual_eatery', 'food_service', 'lodging', 'nightlife_venue')
+ENDED = ('P576', 'P3999', 'P582', 'P730')  # dissolved, closed, ended, retired: written about, and gone
+NOT_A_PHOTO = re.compile(r'\.(svg|tiff?|gif|pdf)$|(^|[^a-z])(map|maps|locator|location|flag|coat of arms|seal|logo|emblem|collage|montage|postcard|ansichtskarte|postkarte|carte postale|lithograph|engraving|painting|drawing|zeichnung|plan|menu|advert\w*|circa|ca\.? ?1[89]\d\d)([^a-z]|$)', re.I)
+# A year before 1990 in a file's name: an old photograph, not the place today.
+OLD = re.compile(r'(?<!\d)(1[0-8]\d\d|19[0-8]\d)(?!\d)')
+GENERIC = set('hotel hotels the a an and of le la les el los las il lo der die das de du des di da del restaurant restaurante ristorante trattoria pub bar cafe caffe coffee inn tavern taverna resort spa suites suite guest house guesthouse hostel motel lodge by at in'.split())
+
+
+def core(name, fold, city_words):
+    """The words that make a name its own: without "hotel", "the" and the city's own name ("Hotel Ritz Paris" is "ritz")."""
+    words = fold(name).split()
+    own = [w for w in words if w not in GENERIC and w not in city_words]
+    return frozenset(own) if any(len(w) >= 3 or not w.isascii() for w in own) else frozenset()
+
+
+def one_place(ours, theirs, h, city_words):
+    """Whether a name of the Wikidata item and Overture's name are the same place's."""
+    a, b = h.fold(ours), h.fold(theirs)
+    if not a or not b:
+        return False
+    if a == b or h.same_name(a, b):
+        return True
+    x = core(ours, h.fold, city_words)
+    if x and x == core(theirs, h.fold, city_words):
+        return True
+    # "The Beekman, A Thompson Hotel": the name, then what it belongs to.
+    head = re.split(r'\s*[,|(]\s*|\s+[-\u2013\u2014]\s+', theirs)[0]
+    return head != theirs and bool(x) and x == core(head, h.fold, city_words)
+
+
+def sparql(h, qid):
+    q = f'SELECT ?h ?c ?i ?n WHERE {{ ?h wdt:P31/wdt:P279* wd:{qid} ; wdt:P18 ?i ; wdt:P625 ?c ; wikibase:sitelinks ?n }}'
+    for attempt in range(4):
+        try:
+            return h.post_json(h.WDQS, {'query': q, 'format': 'json'}, 'application/sparql-results+json')['results']['bindings']
+        except Exception as e:  # noqa: BLE001
+            print(f'  wikidata {qid}: {e}', flush=True)
+            time.sleep(30 * (attempt + 1))
+    return []
+
+
+def cities():
+    """Our cities, in cells of half a degree."""
+    grid = {}
+    for cid, name, _cc, lat, lng, pop in json.load(open(os.path.join(HERE, '..', 'cities.json'), encoding='utf-8'))['cities']:
+        # the seed job's own reach (seed.py: 0.10, 0.16 or 0.24 degrees), 12 km at most: a stay "in" the city
+        reach = min(12.0, (0.10 if pop < 1_000_000 else 0.16) * 111)
+        grid.setdefault((math.floor(lat * 2), math.floor(lng * 2)), []).append((cid, name, lat, lng, reach))
+    return grid
+
+
+def homes(grid, h, lat, lng):
+    """The cities a spot is in, the nearest first: [(id, name, km)]."""
+    out = []
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1):
+            for cid, name, la, lo, reach in grid.get((math.floor(lat * 2) + a, math.floor(lng * 2) + b), []):
+                km = h.metres(lat, lng, la, lo) / 1000
+                if km <= reach:
+                    out.append((cid, name, round(km, 2)))
+    return sorted(out, key=lambda x: x[2])[:8]
+
+
+def entities(h, ids):
+    """Wikidata items by id, 50 a call: every label and alias, and the few claims that say a place is gone."""
+    out = {}
+    for i in range(0, len(ids), 50):
+        part = ids[i:i + 50]
+        for attempt in range(4):
+            try:
+                res = h.post_json(API, {'action': 'wbgetentities', 'format': 'json', 'props': 'labels|aliases|claims', 'ids': '|'.join(part), 'maxlag': '5'})
+                if 'error' in res:
+                    raise RuntimeError(res['error'].get('code'))
+                for q, e in (res.get('entities') or {}).items():
+                    names = {x['value'] for x in (e.get('labels') or {}).values()} | {x['value'] for xs in (e.get('aliases') or {}).values() for x in xs}
+                    out[q] = {'names': names, 'gone': any(p in (e.get('claims') or {}) for p in ENDED)}
+                break
+            except Exception as e:  # noqa: BLE001
+                print(f'  items {i}: {e}', flush=True)
+                time.sleep(8 * (attempt + 1))
+        time.sleep(0.5)
+    return out
+
+
+def main():
+    t0 = time.time()
+    h, ov = load('hours'), load('overture')
+    os.makedirs(OUT, exist_ok=True)
+    grid = cities()
+    spots = {}
+    for kind, qid in KINDS.items():
+        rows = sparql(h, qid)
+        for r in rows:
+            m = re.match(r'Point\((-?[\d.]+) (-?[\d.]+)\)', r['c']['value'])
+            if not m:
+                continue
+            q = r['h']['value'].rsplit('/', 1)[-1]
+            lng, lat = float(m[1]), float(m[2])
+            if q in spots:
+                continue
+            at = homes(grid, h, lat, lng)
+            file = urllib.parse.unquote(r['i']['value'].rsplit('/', 1)[-1]).replace('_', ' ')
+            if at and not NOT_A_PHOTO.search(file) and not OLD.search(file):
+                spots[q] = {'kind': 'stay' if kind == 'stay' else 'food', 'lat': lat, 'lng': lng, 'n': int(r['n']['value']), 'file': file, 'at': at}
+        print(f'{kind}: {len(rows)} rows; {len(spots)} in our cities so far, {time.time() - t0:.0f} s', flush=True)
+        time.sleep(6)
+    if len(spots) < 5000:
+        sys.exit('Wikidata answered too little: the last file stays')
+
+    con = duckdb.connect()
+    con.execute('INSTALL httpfs; LOAD httpfs')
+    con.execute('CREATE TABLE cells(cell BIGINT)')
+    cells = {(math.floor(s['lat'] * 200) + a) * 1000000 + math.floor(s['lng'] * 200) + b for s in spots.values() for a in (-1, 0, 1) for b in (-1, 0, 1)}
+    tmp = os.path.join(OUT, 'cells.csv')
+    with open(tmp, 'w', encoding='utf-8') as f:
+        csv.writer(f).writerows([c] for c in cells)
+    con.execute(f"INSERT INTO cells SELECT * FROM read_csv('{tmp}', header=false, columns={{'cell': 'BIGINT'}})")
+    os.remove(tmp)
+    listing = h.urllib.request.urlopen(h.urllib.request.Request(f'{h.OVERTURE}/?list-type=2&prefix=release/&delimiter=/', headers={'user-agent': h.UA}), timeout=60).read().decode()
+    release = sorted(re.findall(r'<Prefix>release/([^<]+)/</Prefix>', listing))[-1]
+    files = h.urllib.request.urlopen(h.urllib.request.Request(f'{h.OVERTURE}/?list-type=2&prefix=release/{release}/theme=places/type=place/&max-keys=1000', headers={'user-agent': h.UA}), timeout=60).read().decode()
+    urls = [f'{h.OVERTURE}/{k}' for k in re.findall(r'<Key>([^<]+\.parquet)</Key>', files)]
+    rows = con.execute(f"""
+        SELECT id, names.primary, coalesce(taxonomy.hierarchy[1], basic_category), coalesce(taxonomy.primary, basic_category), bbox.ymin, bbox.xmin, confidence,
+               addresses[1].freeform, addresses[1].locality, websites[1], phones[1], brand.names.primary, sources[1].dataset
+        FROM read_parquet({urls!r})
+        WHERE confidence >= {ov.MIN_CONF} AND coalesce(operating_status, 'open') <> 'permanently_closed'
+          AND CAST(floor(bbox.ymin * 200) AS BIGINT) * 1000000 + CAST(floor(bbox.xmin * 200) AS BIGINT) IN (SELECT cell FROM cells)
+          AND coalesce(taxonomy.hierarchy[1], basic_category) IN {TOPS!r}""").fetchall()
+    print(f'overture {release}: {len(rows)} places to eat, drink or stay near those spots, {time.time() - t0:.0f} s', flush=True)
+    near = {}
+    for r in rows:
+        shelf = ov.shelf_of(r[2], r[3] or '')
+        if r[1] and shelf in ('eat', 'drink', 'stay'):
+            near.setdefault((math.floor(r[4] * 200), math.floor(r[5] * 200)), []).append((shelf, r))
+
+    # The spots with a place of the right kind beside them; then their names, asked once.
+    beside = {}
+    for q, s in spots.items():
+        cy, cx = math.floor(s['lat'] * 200), math.floor(s['lng'] * 200)
+        got = []
+        for a in (-1, 0, 1):
+            for b in (-1, 0, 1):
+                for shelf, r in near.get((cy + a, cx + b), []):
+                    if (shelf == 'stay') == (s['kind'] == 'stay'):
+                        m = h.metres(s['lat'], s['lng'], r[4], r[5])
+                        if m <= NEAR_M[s['kind']]:
+                            got.append((m, shelf, r))
+        if got:
+            beside[q] = got
+    print(f'{len(beside)} of {len(spots)} spots have a place of their kind beside them', flush=True)
+    items = entities(h, sorted(beside))
+    print(f'{len(items)} items read, {sum(1 for x in items.values() if x["gone"])} marked gone, {time.time() - t0:.0f} s', flush=True)
+    best = {}  # overture id -> (n, metres, qid, shelf, row)
+    for q, got in beside.items():
+        it = items.get(q)
+        if not it or it['gone']:
+            continue
+        words = {w for _, name, _ in spots[q]['at'] for w in h.fold(name).split()}
+        same = [(m, shelf, r) for m, shelf, r in got if any(one_place(x, r[1], h, words) for x in it['names'])]
+        if not same:
+            continue
+        m, shelf, r = min(same, key=lambda x: (x[0] > 60, -x[2][6], x[0]))  # on the spot first, then the surest, then the nearest
+        mine = (spots[q]['n'], -m, q, shelf, r)
+        if r[0] not in best or mine[:2] > best[r[0]][:2]:
+            best[r[0]] = mine
+    print(f'{len(best)} places agree on name and spot', flush=True)
+    credits = h.commons_credits(sorted({spots[b[2]]['file'] for b in best.values()}))
+    out = []
+    for oid, (n, _m, q, shelf, r) in best.items():
+        c = credits.get(spots[q]['file'])
+        if not c:
+            continue
+        at = spots[q]['at']
+        base = r[6] + (0.05 if r[9] else 0) + (0.02 if r[10] else 0)
+        out.append({'id': oid, 'name': r[1], 'shelf': shelf, 'sub': r[3], 'lat': round(r[4], 5), 'lng': round(r[5], 5), 'addr': r[7], 'locality': r[8], 'website': r[9], 'phone': r[10], 'brand': r[11], 'conf': round(r[6], 3), 'source': r[12],
+                    'in': [[cid, round(base - 0.015 * km, 4)] for cid, _, km in at], 'wd': q, 'n': n, 'f': spots[q]['file'], 't': c['t'], 'a': c['a'], 'l': c['l'], 'lu': c['lu']})
+    out.sort(key=lambda x: (x['in'][0][0], x['shelf'], -x['n'], x['id']))
+    with open(os.path.join(OUT, 'known.jsonl'), 'w', encoding='utf-8') as f:
+        for x in out:
+            f.write(json.dumps(x, ensure_ascii=False, separators=(',', ':')) + '\n')
+    per = {}
+    for x in out:
+        for cid, _ in x['in']:
+            per.setdefault(cid, {}).setdefault(x['shelf'], 0)
+            per[cid][x['shelf']] += 1
+    json.dump({'made': time.strftime('%Y-%m-%d'), 'overture': release, 'n': len(out), 'cities': per}, open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8'), separators=(',', ':'), sort_keys=True)
+    print(f'done: {len(out)} places ({", ".join(f"{s} {sum(1 for x in out if x["shelf"] == s)}" for s in ("stay", "eat", "drink"))}) in {len(per)} cities, {time.time() - t0:.0f} s', flush=True)
+
+
+if __name__ == '__main__':
+    main()
