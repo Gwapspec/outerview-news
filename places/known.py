@@ -5,7 +5,7 @@ Why both: Wikidata says which hotels the world has written about and holds their
 old buildings that take no guests any more; Overture says which businesses stand there today, with street, site and phone.
 A place is listed only when both agree on its name and its spot.
 
-"Known" is a count, not a taste: `n` is how many Wikipedias and sister sites have a page about it.
+"Known" is a count, not a taste: `n` is how many languages of Wikipedia have an article about it.
 
 Reads: Wikidata (CC0) through its query service, one query a kind, and its API, 50 items a call; Overture Maps' newest place
 files (CDLA-Permissive-2.0, Apache-2.0, CC0), the rows near a Wikidata spot only; Wikimedia Commons for each picture's
@@ -41,11 +41,12 @@ KINDS = {'stay': 'Q27686', 'eat': 'Q11707', 'cafe': 'Q30022', 'pub': 'Q212198', 
 NEAR_M = {'stay': 300, 'food': 150}
 API = 'https://www.wikidata.org/w/api.php'
 TOPS = ('food_and_drink', 'restaurant', 'cafe', 'casual_eatery', 'food_service', 'lodging', 'nightlife_venue')
+NOT_WIKIPEDIA = {'commonswiki', 'specieswiki', 'wikidatawiki', 'metawiki', 'mediawikiwiki', 'sourceswiki', 'incubatorwiki', 'foundationwiki'}
 ENDED = ('P576', 'P3999', 'P582', 'P730')  # dissolved, closed, ended, retired: written about, and gone
 NOT_A_PHOTO = re.compile(r'\.(svg|tiff?|gif|pdf)$|(^|[^a-z])(map|maps|locator|location|flag|coat of arms|seal|logo|emblem|collage|montage|postcard|ansichtskarte|postkarte|carte postale|lithograph|engraving|painting|drawing|zeichnung|plan|menu|advert\w*|circa|ca\.? ?1[89]\d\d)([^a-z]|$)', re.I)
 # A year before 1990 in a file's name: an old photograph, not the place today.
 OLD = re.compile(r'(?<!\d)(1[0-8]\d\d|19[0-8]\d)(?!\d)')
-GENERIC = set('hotel hotels the a an and of le la les el los las il lo der die das de du des di da del restaurant restaurante ristorante trattoria pub bar cafe caffe coffee inn tavern taverna resort spa suites suite guest house guesthouse hostel motel lodge by at in'.split())
+GENERIC = set('hotel hotels the a an and of le la les el los las il lo der die das de du des di da del restaurant restaurante ristorante trattoria pub bar cafe caffe coffee inn tavern taverna resort casino spa suites suite guest house guesthouse hostel motel lodge by at in'.split())
 
 
 def core(name, fold, city_words):
@@ -161,7 +162,7 @@ def entities(h, ids):
         part = ids[i:i + 50]
         for attempt in range(4):
             try:
-                res = h.post_json(API, {'action': 'wbgetentities', 'format': 'json', 'props': 'labels|aliases|claims|descriptions|sitelinks', 'sitefilter': '|'.join(f'{w}wiki' for w in WIKIS), 'ids': '|'.join(part), 'maxlag': '5'})
+                res = h.post_json(API, {'action': 'wbgetentities', 'format': 'json', 'props': 'labels|aliases|claims|descriptions|sitelinks', 'ids': '|'.join(part), 'maxlag': '5'})
                 if 'error' in res:
                     raise RuntimeError(res['error'].get('code'))
                 for q, e in (res.get('entities') or {}).items():
@@ -170,7 +171,8 @@ def entities(h, ids):
                     desc = [x['value'] for la, x in (e.get('descriptions') or {}).items() if la in ('en', 'en-gb', 'fr', 'de', 'es')]
                     links = e.get('sitelinks') or {}
                     page = next(((w, links[f'{w}wiki']['title']) for w in WIKIS if f'{w}wiki' in links), None)
-                    out[q] = {'labels': labels, 'names': names, 'page': page, 'gone': any(p in (e.get('claims') or {}) for p in ENDED) or any(GONE_DESC.search(d) for d in desc)}
+                    kinds = [c['mainsnak']['datavalue']['value']['id'] for c in (e.get('claims') or {}).get('P31', []) if (c.get('mainsnak') or {}).get('datavalue')]
+                    out[q] = {'labels': labels, 'names': names, 'page': page, 'kinds': kinds, 'n': sum(1 for k in links if k.endswith('wiki') and k not in NOT_WIKIPEDIA), 'gone': any(p in (e.get('claims') or {}) for p in ENDED) or any(GONE_DESC.search(d) for d in desc)}
                 break
             except Exception as e:  # noqa: BLE001
                 print(f'  items {i}: {e}', flush=True)
@@ -260,9 +262,15 @@ def main():
         # Its very name first ("Bellagio", not "Bellagio - Showroom Bar"), then on the spot, then the surest, then the nearest.
         own = {frozenset(core(x, h.fold, words)) for x in it['labels']} - {frozenset()}
         whole = {h.fold(x) for x in it['labels']}
-        exact = lambda r: h.fold(r[1]) in whole or core(r[1], h.fold, words) in own  # noqa: E731
-        m, shelf, r = min(same, key=lambda x: (not exact(x[2]), x[0] > 60, -x[2][6], x[0]))
-        mine = (spots[q]['n'], -m, q, shelf, r)
+
+
+        def off(r):
+            """0: its very name; 1: a name like its own; 2: only a name it once had ("Aladdin" for Planet Hollywood)."""
+            if h.fold(r[1]) in whole or core(r[1], h.fold, words) in own:
+                return 0
+            return 1 if any(one_place(x, r[1], h, words) for x in it['labels']) else 2
+        m, shelf, r = min(same, key=lambda x: (off(x[2]), x[0] > 60, -x[2][6], x[0]))
+        mine = (it['n'], -m, q, shelf, r)
         if r[0] not in best or mine[:2] > best[r[0]][:2]:
             best[r[0]] = mine
     print(f'{len(best)} places agree on name and spot, {time.time() - t0:.0f} s', flush=True)
@@ -284,7 +292,7 @@ def main():
         at = spots[q]['at']
         base = r[6] + (0.05 if r[9] else 0) + (0.02 if r[10] else 0)
         out.append({'id': oid, 'name': r[1], 'shelf': shelf, 'sub': r[3], 'lat': round(r[4], 5), 'lng': round(r[5], 5), 'addr': r[7], 'locality': r[8], 'website': r[9], 'phone': r[10], 'brand': r[11], 'conf': round(r[6], 3), 'source': r[12],
-                    'in': [[cid, round(base - 0.015 * km, 4)] for cid, _, km in at], 'wd': q, 'n': n, 'f': spots[q]['file'], 't': c['t'], 'a': c['a'], 'l': c['l'], 'lu': c['lu']})
+                    'in': [[cid, round(base - 0.015 * km, 4)] for cid, _, km in at], 'wd': q, 'n': n, 'is': items[q]['kinds'], 'f': spots[q]['file'], 't': c['t'], 'a': c['a'], 'l': c['l'], 'lu': c['lu']})
     out.sort(key=lambda x: (x['in'][0][0], x['shelf'], -x['n'], x['id']))
     with open(os.path.join(OUT, 'known.jsonl'), 'w', encoding='utf-8') as f:
         for x in out:
