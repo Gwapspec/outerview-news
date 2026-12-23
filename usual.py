@@ -10,8 +10,8 @@ It reads twelve 15-minute files a day of GDELT's GKG for the last three weeks (y
 day), the same rows the tiles are made of (gkg.py's parse: a headline with a place). For each word stem: its share of
 the headlines, the four days it was most common left out. So a story that fills two or three days does not become
 "ordinary". A word that comes back on one weekday ("mardi", "martes", a weekly draw) is ordinary on that day: its share
-is never under the middle one of that weekday's three days (one day of a big story does not move the middle). words.py then lowers the count of a word that surges today, and
-of no other, to its ordinary one.
+is never under the middle one of that weekday's three days (one day of a big story does not move the middle). words.py
+then lowers the count of a word that surges today, and of no other, to its ordinary one.
 
 Run: python3 -I usual.py out   (writes out/usual.json; about 500 files, four minutes; standard library only)
 """

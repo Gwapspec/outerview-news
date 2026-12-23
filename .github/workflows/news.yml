@@ -43,7 +43,11 @@ jobs:
       # folds the reports of one event into one row by the words their headlines share. One small file,
       # out/tiles/words/day.json, from the tiles only. Without it the site shows one row per headline, as before.
       - name: Word weights (one event, one row)
-        run: python3 -I words.py out/tiles
+        # A word that surges today is weighed as on an ordinary day (usual.py, branch `usual`, once a week; world-view
+        # docs/ONE-EVENT.md, "The biggest story of the day"). Without that file: today's own counts, as before.
+        run: |
+          curl -sf -m 20 -o usual.json "https://raw.githubusercontent.com/${{ github.repository }}/usual/usual.json" || echo "no ordinary days: today's own counts"
+          python3 -I words.py out/tiles usual.json
         timeout-minutes: 2
         continue-on-error: true
       - name: The Outer Index (one number per city for today)
