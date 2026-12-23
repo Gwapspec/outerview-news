@@ -3,7 +3,7 @@
 world-view docs/ONE-EVENT.md, "The biggest story of the day" (2026-12-23). The site folds the reports of one event into
 one row by the words their headlines share, each weighed by how rare it is *that day*. On the day of the biggest story
 that measure turns against itself: Clint Eastwood died, "Clint" and "Eastwood" stood in 1.8% of the day's English
-headlines, a word in more than 1% weighs nothing, and 14 of the 23 rows of every place near Los Angeles were the same
+headlines, a word in more than 1% weighs nothing, and 17 of the 23 rows of every place near Los Angeles were the same
 death. A name is evidence because it is rare on an ordinary day. This file says what an ordinary day is.
 
 It reads twelve 15-minute files a day of GDELT's GKG for the last three weeks (yesterday back, the hour moving from day to
