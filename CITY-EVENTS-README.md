@@ -12,6 +12,18 @@ License (ODbL) 1.0** (https://opendatacommons.org/licenses/odbl/).
 © Ville de Paris, Que faire à Paris. The files here are a database derived from it and are offered under the same
 licence, ODbL 1.0. The script that makes them is `cityevents.py` on the main branch: that is the whole method.
 
+## Lisbon
+
+Source: **"Agenda Cultural de Lisboa"**, by the Câmara Municipal de Lisboa (https://www.agendalx.pt/, its door for apps
+https://www.agendalx.pt/api/), listed on dados.gov.pt under **Creative Commons Attribution 4.0**
+(https://creativecommons.org/licenses/by/4.0/).
+
+© Câmara Municipal de Lisboa, Agenda Cultural de Lisboa. What was changed: only the next fifteen days are kept; the hours,
+given there by the day of the week, are written on each day it names; its kinds are put in ours; pictures are left out (no
+credit comes with them). The rooms come as names: their map points are © OpenStreetMap contributors (ODbL), matched by name and
+read by eye (`lisbon-venues.json`). A thing in a room with no point there is left out, and `index.json` says how many.
+The script is `lisbon.py`.
+
 ## France and its neighbours (`fr/openagenda/`)
 
 Source: **"Public events - OpenAgenda"**, published by OpenAgenda at

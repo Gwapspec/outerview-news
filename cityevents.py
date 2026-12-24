@@ -1,6 +1,6 @@
 """What is on in a city, from the city's own open calendar (world-view docs/CITY-EVENTS.md).
 
-The first city is Paris: "Que faire à Paris ?", the City of Paris's own agenda, published as open data under the
+Lisbon joined on 2026-12-24, through a reader of its own (lisbon.py). The first city is Paris: "Que faire à Paris ?", the City of Paris's own agenda, published as open data under the
 Open Database License (read from the dataset's own metadata on 2026-12-20: licence "Open Database License (ODbL)",
 publisher "Direction de la Communication - Ville de Paris", updated daily). One export call a run, no key.
 
@@ -28,6 +28,7 @@ import json
 import math
 import os
 import re
+import shutil
 import sys
 import unicodedata
 import urllib.parse
@@ -71,6 +72,12 @@ FEEDS = [
         'tags': PARIS_TAGS, 'price': PARIS_PRICE, 'book': PARIS_BOOK,
         'source': {'name': 'City of Paris · Que faire à Paris', 'licence': 'ODbL 1.0', 'credit': '© Ville de Paris, Que faire à Paris (ODbL)',
                    'url': 'https://opendata.paris.fr/explore/dataset/que-faire-a-paris-/', 'licence_url': 'https://opendatacommons.org/licenses/odbl/'},
+    },
+    {
+        # Its own reader (lisbon.py): exact days, hours by the day of the week, rooms by name.
+        'city': 'pt/lisbon', 'name': 'Lisbon', 'tz': 'Europe/Lisbon', 'lat': 38.7223, 'lng': -9.1393, 'lang': 'pt', 'adapter': 'lisbon',
+        'source': {'name': 'City of Lisbon · Agenda Cultural', 'licence': 'CC BY 4.0', 'credit': '© Câmara Municipal de Lisboa, Agenda Cultural de Lisboa (CC BY 4.0); map points © OpenStreetMap',
+                   'url': 'https://www.agendalx.pt/', 'licence_url': 'https://creativecommons.org/licenses/by/4.0/'},
     },
 ]
 
@@ -120,6 +127,9 @@ def hours_of(text):
 
 def event_of(r, feed):
     """One of the feed's records as ours, or None with the reason: (event, None) or (None, 'why')."""
+    if feed.get('adapter') == 'lisbon':
+        import lisbon
+        return lisbon.event_of(r, feed, plain)
     title = ' '.join(str(r.get('title') or '').split())
     if not title:
         return None, 'no title'
@@ -373,7 +383,10 @@ def build(records, feed, now):
 
 
 def fetch(feed, now):
-    """The feed's records that are on in the window, in one call."""
+    """The feed's records that are on in the window, in one call (a feed with its own reader: as it says)."""
+    if feed.get('adapter') == 'lisbon':
+        import lisbon
+        return lisbon.fetch(UA)
     today = now.astimezone(ZoneInfo(feed['tz'])).date()
     first, last = today - dt.timedelta(days=1), today + dt.timedelta(days=DAYS)
     q = urllib.parse.urlencode({'select': feed['select'], 'where': f"date_start <= date'{last.isoformat()}' AND date_end >= date'{first.isoformat()}'"})
@@ -382,7 +395,22 @@ def fetch(feed, now):
         return json.load(r)
 
 
+def last_run(city):
+    """A city that could not be read keeps the files it had (EVENTS_LAST: the branch as it was published), with the time
+    they were read: the app stops showing them by itself when they are too old. Its index's lines, or None."""
+    last = os.environ.get('EVENTS_LAST', '')
+    src = os.path.join(last, city)
+    if not last or not os.path.isfile(os.path.join(src, 'index.json')):
+        return None
+    shutil.copytree(src, os.path.join(OUT, city), dirs_exist_ok=True)
+    with open(os.path.join(src, 'index.json'), encoding='utf-8') as f:
+        idx = json.load(f)
+    print(f"{city}: the last run's files kept, read {idx['read']}")
+    return {k: idx[k] for k in ('city', 'name', 'tz', 'lat', 'lng', 'read')}
+
+
 def main():
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     now = dt.datetime.now(dt.timezone.utc)
     cities, failed = [], []
     for feed in FEEDS:
@@ -390,11 +418,13 @@ def main():
             records = fetch(feed, now)
         except Exception as err:  # a city that does not answer is left out of this run; its files of the last run stand
             print(f"{feed['city']}: not read ({type(err).__name__})")
-            failed.append(feed['city'])
+            kept = last_run(feed['city'])
+            (cities if kept else failed).append(kept or feed['city'])
             continue
         if not isinstance(records, list) or len(records) < MIN_RECORDS:
             print(f"{feed['city']}: {len(records) if isinstance(records, list) else 'no'} records, fewer than {MIN_RECORDS}: not written")
-            failed.append(feed['city'])
+            kept = last_run(feed['city'])
+            (cities if kept else failed).append(kept or feed['city'])
             continue
         files = build(records, feed, now)
         for path, obj in files.items():
@@ -408,7 +438,6 @@ def main():
         cities.append({k: idx[k] for k in ('city', 'name', 'tz', 'lat', 'lng', 'read')})
     # A country's calendar of many agendas, placed by the point (areaevents.py). The same rule: one that fails stops
     # the publish, and the last run's files stand.
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from areaevents import run as run_areas  # noqa: E402  (it imports this module's helpers)
     areas, failed_areas = run_areas(OUT, now)
     failed += failed_areas
