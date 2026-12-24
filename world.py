@@ -25,6 +25,7 @@ MIN_TELLINGS = 4
 MAX_COMMON = 0.012   # a word in more than this share of the headlines finds nobody
 RARE = 0.0035        # two tellings must share a word at least this rare ("Pollard", "Starship", not "drone strike kills")
 OWN = 0.4            # an event has a word of its own: this share of the day's headlines with that word are its tellings
+ALIKE = 0.42         # two events are one when their words are this alike (`join`)
 WORD = re.compile(r"[^\W\d_][^\W\d_’'-]*(?:-[^\W\d_]+)*")
 STOP = set('about after again against all also amid among and are been before being between both but can could day days during each ever first for from get gets had has have her here his how into its just last latest least like live made make many may more most much new news not now off one only other our out over per said say says see set she should since some such than that the their them then there these they this those three time today two under until update updated video wants was watch week were what when where which while who why will with would year years you your'.split())
 # Lists, prices, fixtures, horoscopes and pages made from a template: never a story of the world.
@@ -125,6 +126,40 @@ def events(rows):
     return done
 
 
+def parts(title):
+    """A headline's words, and the parts of a joined one: "Ebola-free" is told about Ebola."""
+    own = words(title)
+    return own | {p for w in own if '-' in w for p in w.split('-') if len(p) >= 3 and p not in STOP}
+
+
+def join(evs, rows):
+    """Events told in two sets of words are one: on 2026-12-24 one funeral's bombing stood second, eighth and eighteenth, and
+    Kenya's end of Ebola fourth and twentieth. An event is the words its tellings hold, each by the share of them that hold
+    it and by how rare it is that day; two events whose words are alike (their cosine, ALIKE) are one, the smaller under
+    the larger. Read on nine days of tiles: every pair at 0.42 or more was one event; the first pair that was not stood at
+    0.41 (two sides of one country's day), and unrelated ones under 0.35. What it does not see: two events that share
+    only a person's name (0.32). A rule for that ("two rare words most tellings hold") was tried on the same nine days
+    and joined two strangers' birthdays and two courts' bails, so there is none."""
+    df = collections.Counter(w for r in rows if r.get('lg') == 'eng' for w in parts(r.get('t')))
+    n = max(2, sum(1 for r in rows if r.get('lg') == 'eng'))
+
+    def vector(e):
+        c = collections.Counter(w for r in e for w in parts(r['t']))
+        v = {w: k / len(e) * math.log(n / max(1, df[w])) for w, k in c.items() if k >= 2}
+        size = math.sqrt(sum(x * x for x in v.values())) or 1
+        return {w: x / size for w, x in v.items()}
+
+    out = []  # [rows, their words]
+    for e in sorted(evs, key=len, reverse=True):
+        v = vector(e)
+        best = max(out, key=lambda o: sum(x * o[1].get(w, 0) for w, x in v.items()), default=None)
+        if best and sum(x * best[1].get(w, 0) for w, x in v.items()) >= ALIKE:
+            best[0].extend(e)  # its words stay the larger one's own, so a chain of joins cannot wander off
+        else:
+            out.append([list(e), v])
+    return [e for e, _ in out]
+
+
 def measure(event):
     """(countries, tellings): the same words under two pins are one telling, one owner's tellings count once, and a
     telling with no known country adds no country."""
@@ -161,9 +196,7 @@ def world_top(rows, limit=60):
     """The day's events by countries, then tellings, then the newest. Each is a copy of its shown row with wc (countries),
     wt (tellings) and wo (up to eight other tellings: site, headline, link, country)."""
     ranked = []
-    for ev in events(rows):
-        if len(ev) < MIN_TELLINGS:
-            continue
+    for ev in join([e for e in events(rows) if len(e) >= MIN_TELLINGS], rows):
         lands, tellings = measure(ev)
         if lands >= MIN_COUNTRIES and tellings >= MIN_TELLINGS:
             ranked.append((lands, tellings, max(r['ts'] for r in ev), ev))

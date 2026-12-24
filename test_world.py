@@ -42,4 +42,13 @@ check('the shown telling is a plain headline', lead['t'].startswith('Update'), F
 check('a question is not the shown telling', world.face(MINE + [row('Why did the Kassala gold mine collapse?', 'US')])['t'].endswith('?'), False)
 check('a row in another language is not read yet', world.world_top(FILL + [dict(r, lg='spa') for r in MINE]), [])
 check('no rows, no stories', world.world_top([]), [])
+BLAST = [row(t, c, cc='PK') for t, c in (("At least 15 killed in suicide blast at funeral in Pakistan's Khyber Pakhtunkhwa", 'IN'), ('Suicide bomber kills 14 mourners at Pakistan funeral', 'US'), ('Suicide blast at funeral in northwest Pakistan kills 15', 'UK'), ('Pakistan: suicide bombing at funeral kills at least 14', 'IT'), ('Suicide attack on funeral in Khyber Pakhtunkhwa, 15 killed', 'AE'))]
+BOMB = [row(t, c, cc='PK') for t, c in (('Bomb kills 10 people at a funeral gathering in northwestern Pakistan', 'US'), ('Bombing at funeral in northwestern Pakistan kills 10', 'CA'), ('10 killed as bomb hits funeral gathering in Pakistan', 'AS'), ('Pakistan funeral bombing kills at least 10, police say', 'GH'))]
+check('one event told in two sets of words is one', len(world.join([BLAST, BOMB], FILL + BLAST + BOMB)), 1)
+check('and holds all the tellings', len(world.join([BLAST, BOMB], FILL + BLAST + BOMB)[0]), 9)
+check('two events are two', len(world.join([BLAST, MINE], FILL + BLAST + MINE)), 2)
+FREE = [row(t, c, cc='KE') for t, c in (('Kenya officially Ebola-free: health ministry', 'KE'), ('Kenya declared Ebola-free after 42 days', 'UG'), ('Kenya is Ebola-free', 'TZ'), ('WHO says Kenya now Ebola-free', 'CH'))]
+ENDS = [row(t, c, cc='KE') for t, c in (('Kenya declares end of Ebola outbreak', 'KE'), ('Kenya declares Ebola outbreak over', 'IN'), ('Ebola outbreak in Kenya declared over', 'US'), ('Kenya: end of Ebola outbreak declared', 'UK'), ('Kenya free of Ebola as outbreak declared over', 'CH'))]
+check('"Ebola-free" is told about Ebola', len(world.join([FREE, ENDS], FILL + FREE + ENDS)), 1)
+check('nothing in, nothing out', world.join([], []), [])
 print(OK, 'ok')
