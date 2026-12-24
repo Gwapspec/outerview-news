@@ -3,7 +3,8 @@
 # branch, rewritten each run so the repository stays small. GitHub fires this repository's schedules a few times a
 # day at best (watch.yml), so there are four lines for one needed run; a run that cannot read a city publishes
 # nothing and the last run's files stand. Since 2026-12-20 the same run also reads one calendar for France and its
-# neighbours, OpenAgenda's "Public events" (Licence Ouverte 1.0), placed by the point (areaevents.py).
+# neighbours, OpenAgenda's "Public events" (Licence Ouverte 1.0), placed by the point (areaevents.py). Since 2026-12-24
+# also Lisbon's "Agenda Cultural de Lisboa" (CC BY 4.0; lisbon.py): about eight small asks a run, a second apart.
 name: events
 on:
   schedule:
@@ -25,9 +26,17 @@ jobs:
           python-version: '3.12'
       - run: python3 -I test_cityevents.py
       - run: python3 -I test_areaevents.py
+      - run: python3 -I test_lisbon.py
+      # The branch as it was published: a city that does not answer today keeps its files of last time (their read time
+      # with them), and the others go out (cityevents.py last_run).
+      - name: The last run's files
+        run: |
+          mkdir -p last
+          git fetch -q --depth 1 origin events && git archive FETCH_HEAD | tar -x -C last || echo "no last run at hand"
       - run: python3 -I cityevents.py
         env:
           EVENTS_OUT: out
+          EVENTS_LAST: last
       - name: Publish the events branch
         working-directory: out
         run: |

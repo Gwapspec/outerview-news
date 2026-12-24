@@ -1,0 +1,581 @@
+{
+"about": "The map points of the rooms named in Lisbon's own calendar (lisbon.py). Points © OpenStreetMap contributors (ODbL), matched by name and read by eye on 2026-12-24. A room not here is left out of the lists and counted, never placed by guess.",
+"venues": {
+"8 Marvila": [
+38.74202,
+-9.102
+],
+"A Voz do Operário": [
+38.71548,
+-9.12946
+],
+"Academia de Santo Amaro": [
+38.70147,
+-9.18354
+],
+"Arquivo Municipal de Lisboa": [
+38.73564,
+-9.17146
+],
+"Arquivo Municipal de Lisboa - Fotográfico": [
+38.71825,
+-9.1356
+],
+"Atelier-Museu Júlio Pomar": [
+38.71128,
+-9.15045
+],
+"Auditório da Biblioteca Orlando Ribeiro": [
+38.75979,
+-9.16931
+],
+"Aula Magna": [
+38.75259,
+-9.15849
+],
+"Avenidas - Um Teatro em Cada Bairro": [
+38.7461,
+-9.15829
+],
+"Baobá Livraria": [
+38.71594,
+-9.16526
+],
+"Biblioteca Maria Keil": [
+38.777,
+-9.15222
+],
+"Biblioteca Nacional de Portugal": [
+38.75099,
+-9.15217
+],
+"Biblioteca Olivais/Bedeteca": [
+38.76356,
+-9.11323
+],
+"Biblioteca de Alcântara - José Dias Coelho": [
+38.70639,
+-9.17789
+],
+"Boutique da Cultura - Um Teatro em Cada Bairro": [
+38.75761,
+-9.18534
+],
+"Capitólio": [
+38.71881,
+-9.14666
+],
+"Carpintarias de São Lázaro": [
+38.71842,
+-9.13627
+],
+"Casa Capitão": [
+38.73089,
+-9.10728
+],
+"Casa da Achada – Centro Mário Dionísio": [
+38.71343,
+-9.13526
+],
+"Casa do Alentejo": [
+38.71604,
+-9.13985
+],
+"Casa do Coreto": [
+38.75997,
+-9.18928
+],
+"Casa do Jardim da Estrela - Um Teatro em Cada Bairro": [
+38.71509,
+-9.16017
+],
+"Casa Ásia - Coleção Francisco Capelo": [
+38.71318,
+-9.14376
+],
+"Casino Lisboa": [
+38.76486,
+-9.09659
+],
+"Castelo de São Jorge": [
+38.71393,
+-9.13349
+],
+"Centro Académico do Caleidoscópio": [
+38.75687,
+-9.15401
+],
+"Centro Científico e Cultural de Macau": [
+38.70085,
+-9.18244
+],
+"Centro Cultural de Belém": [
+38.69543,
+-9.20853
+],
+"Centro de Informação Urbana de Lisboa (CIUL)": [
+38.73052,
+-9.14877
+],
+"Chapitô": [
+38.71148,
+-9.1338
+],
+"Cinema Fernando Lopes": [
+38.75804,
+-9.15268
+],
+"Cinema Nimas": [
+38.73569,
+-9.14722
+],
+"Cinema São Jorge": [
+38.72031,
+-9.14627
+],
+"Cinemateca Portuguesa - Museu do Cinema": [
+38.72074,
+-9.1486
+],
+"Coliseu dos Recreios": [
+38.71664,
+-9.14028
+],
+"Com Calma Espaço Cultural": [
+38.75176,
+-9.19953
+],
+"Comunidade Hindu de Portugal": [
+38.76975,
+-9.17476
+],
+"Cordoaria Nacional": [
+38.69768,
+-9.19023
+],
+"Coruchéus – Um Teatro em Cada Bairro": [
+38.75105,
+-9.14417
+],
+"Culturgest": [
+38.74095,
+-9.1426
+],
+"El Corte Inglés": [
+38.73308,
+-9.15349
+],
+"Espaço Exibicionista": [
+38.73274,
+-9.14129
+],
+"Estádio José Alvalade": [
+38.7612,
+-9.16078
+],
+"Estádio do Restelo": [
+38.70257,
+-9.20788
+],
+"Estádio do Sport Lisboa e Benfica": [
+38.75269,
+-9.18469
+],
+"Faculdade de Belas-Artes da Universidade de Lisboa": [
+38.70903,
+-9.14074
+],
+"Faculdade de Ciências Sociais e Humanas da Universidade Nova de Lisboa": [
+38.74037,
+-9.15056
+],
+"Fundação Calouste Gulbenkian": [
+38.7373,
+-9.15478
+],
+"Fundação Calouste Gulbenkian - Centro de Arte Moderna": [
+38.7373,
+-9.15478
+],
+"Fundação Portuguesa das Comunicações – Museu das Comunicações": [
+38.70787,
+-9.15037
+],
+"Fórum Grandela": [
+38.74651,
+-9.18388
+],
+"Fórum Lisboa - Casa da Cidadania": [
+38.74369,
+-9.13801
+],
+"Galeria Beltrão Coelho": [
+38.74222,
+-9.12796
+],
+"Galeria Foco": [
+38.72269,
+-9.13652
+],
+"Galeria Imago": [
+38.71835,
+-9.12293
+],
+"Galeria Quadrum": [
+38.75131,
+-9.14381
+],
+"Galeria Reverso": [
+38.70825,
+-9.15441
+],
+"Galeria Underdogs": [
+38.74621,
+-9.10017
+],
+"Galeria Zé dos Bois": [
+38.71176,
+-9.14456
+],
+"Galeria da Boavista": [
+38.70877,
+-9.14839
+],
+"Galeria de Santa Maria Maior": [
+38.7114,
+-9.13577
+],
+"Galeria do Torreão Nascente da Cordoaria Nacional": [
+38.69768,
+-9.19023
+],
+"Goethe-Institut": [
+38.72117,
+-9.14067
+],
+"Grupo Dramático e Escolar Os Combatentes": [
+38.71152,
+-9.16645
+],
+"Hangar - Centro de Investigação Artística": [
+38.71849,
+-9.13226
+],
+"Hard Rock Café Lisboa": [
+38.71661,
+-9.14176
+],
+"Igreja Paroquial de São Miguel": [
+38.71114,
+-9.12941
+],
+"Igreja do Menino Deus": [
+38.71364,
+-9.13146
+],
+"Igreja e Convento da Graça": [
+38.71714,
+-9.13086
+],
+"Igreja e Mosteiro de São Vicente de Fora": [
+38.71473,
+-9.12748
+],
+"Inspira Liberdade": [
+38.72317,
+-9.14564
+],
+"Instituto Cervantes": [
+38.7238,
+-9.14597
+],
+"Jardim Botânico Tropical": [
+38.69976,
+-9.20217
+],
+"Kunsthalle Lissabon": [
+38.72353,
+-9.11561
+],
+"Lisboa ao Vivo": [
+38.75691,
+-9.11105
+],
+"Livraria Zé dos Bois": [
+38.71176,
+-9.14456
+],
+"LuxFrágil": [
+38.71499,
+-9.12062
+],
+"MAAT - Museu de Arte, Arquitetura e Tecnologia": [
+38.69563,
+-9.19638
+],
+"MAC/CCB": [
+38.69565,
+-9.20931
+],
+"MACAM - Museu de Arte Contemporânea": [
+38.70049,
+-9.1833
+],
+"MEO Arena": [
+38.76847,
+-9.0939
+],
+"MUDE - Museu do Design": [
+38.70914,
+-9.13665
+],
+"Maxime": [
+38.71843,
+-9.14538
+],
+"Mercado de Santa Clara": [
+38.71553,
+-9.12561
+],
+"Museu Arpad Szenes-Vieira da Silva": [
+38.72224,
+-9.15577
+],
+"Museu Medeiros e Almeida": [
+38.72168,
+-9.14915
+],
+"Museu Nacional de Arte Antiga": [
+38.70479,
+-9.16144
+],
+"Museu Nacional de Arte Contemporânea do Chiado": [
+38.70887,
+-9.14111
+],
+"Museu Nacional de Etnologia": [
+38.70483,
+-9.20845
+],
+"Museu Nacional de História Natural e da Ciência": [
+38.71804,
+-9.15064
+],
+"Museu da Farmácia": [
+38.71003,
+-9.14716
+],
+"Museu de Artes Decorativas Portuguesas da Fundação Ricardo do Espírito Santo Silva": [
+38.71207,
+-9.13044
+],
+"Museu de Lisboa - Palácio Pimenta": [
+38.75817,
+-9.15707
+],
+"Museu de Lisboa - Santo António": [
+38.7102,
+-9.1339
+],
+"Museu de Lisboa - Teatro Romano": [
+38.71052,
+-9.13239
+],
+"Museu de São Roque": [
+38.71344,
+-9.14311
+],
+"Museu do Aljube – Resistência e Liberdade": [
+38.71018,
+-9.13255
+],
+"Museu do Centro Cientifico e Cultural de Macau": [
+38.70085,
+-9.18244
+],
+"Museu do Dinheiro": [
+38.70862,
+-9.13879
+],
+"Narrativa": [
+38.74788,
+-9.1369
+],
+"Novidade – Dona Ajuda": [
+38.7214,
+-9.15357
+],
+"Padrão dos Descobrimentos": [
+38.69359,
+-9.20572
+],
+"Palácio Nacional da Ajuda": [
+38.70747,
+-9.19776
+],
+"Palácio Nacional de Belém": [
+38.6982,
+-9.20067
+],
+"Palácio Sinel de Cordes": [
+38.71619,
+-9.12499
+],
+"Palácio de Santos": [
+38.70731,
+-9.15634
+],
+"Palácio de Vilalva - Provedoria da Justiça": [
+38.734,
+-9.15233
+],
+"Panteão Nacional": [
+38.71498,
+-9.12468
+],
+"Parque Eduardo VII": [
+38.7283,
+-9.15314
+],
+"Parque Florestal de Monsanto - Centro de Interpretação de Monsanto": [
+38.74024,
+-9.18673
+],
+"Pavilhão 31 - Hospital Júlio de Matos": [
+38.76016,
+-9.14777
+],
+"Pavilhão Branco": [
+38.75767,
+-9.15689
+],
+"Pavilhão Carlos Lopes": [
+38.72901,
+-9.15156
+],
+"Pavilhão Julião Sarmento": [
+38.69426,
+-9.2125
+],
+"Pavilhão Preto do Museu de Lisboa": [
+38.75827,
+-9.15797
+],
+"Pavilhão do Conhecimento – Ciência Viva": [
+38.7623,
+-9.09558
+],
+"Paços do Concelho": [
+38.7082,
+-9.13853
+],
+"Pingo Doce da Graça (Royal Cine)": [
+38.7196,
+-9.13009
+],
+"Porto de Lisboa": [
+38.70012,
+-9.1747
+],
+"Praça do Comércio": [
+38.70761,
+-9.13655
+],
+"Quinta Alegre - Um Teatro em Cada Bairro": [
+38.78599,
+-9.14195
+],
+"Quinta Conde dos Arcos": [
+38.77319,
+-9.10834
+],
+"Reitoria da Universidade Nova de Lisboa": [
+38.73374,
+-9.16039
+],
+"Sala Estúdio Valentim de Barros": [
+38.72482,
+-9.14093
+],
+"Sociedade de Geografia de Lisboa": [
+38.71663,
+-9.14076
+],
+"São Luiz Teatro Municipal": [
+38.70925,
+-9.14245
+],
+"Sé de Lisboa": [
+38.70982,
+-9.13259
+],
+"Teatro Aberto": [
+38.73617,
+-9.15854
+],
+"Teatro Armando Cortez": [
+38.76053,
+-9.19208
+],
+"Teatro Bocage": [
+38.71984,
+-9.13406
+],
+"Teatro Camões": [
+38.76097,
+-9.09331
+],
+"Teatro Cinearte": [
+38.70718,
+-9.1552
+],
+"Teatro Maria Matos": [
+38.74596,
+-9.13853
+],
+"Teatro Meridional": [
+38.73919,
+-9.10371
+],
+"Teatro Nacional D. Maria II": [
+38.71478,
+-9.13977
+],
+"Teatro Politeama": [
+38.71653,
+-9.14106
+],
+"Teatro Tivoli BBVA": [
+38.72048,
+-9.14495
+],
+"Teatro Variedades": [
+38.71894,
+-9.146
+],
+"Teatro Villaret": [
+38.73025,
+-9.14672
+],
+"Teatro da Comuna": [
+38.73651,
+-9.1605
+],
+"Teatro da Trindade INATEL": [
+38.71187,
+-9.14258
+],
+"Tribunal Constitucional | Palácio Ratton": [
+38.71401,
+-9.1478
+],
+"Turim - Um Teatro em Cada Bairro": [
+38.75064,
+-9.2024
+],
+"UCCLA - União das Cidades Capitais da Língua Portuguesa": [
+38.69694,
+-9.19444
+]
+}
+}
