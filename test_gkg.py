@@ -134,6 +134,7 @@ for title, lang, home, want in [
 for title, lang, home, why in [
         ('Исчезновение семьи Усольцевых в Красноярском крае', 'rus', 'RS', 'a region is not its city'),
         ('Natal sem água: moradores denunciam falta de abastecimento', 'por', 'BR', 'Natal is Christmas'),
+        ('Milhares celebram Natal em Belém após anos de guerra', 'por', 'BR', 'Belém is Bethlehem too'),
         ('Brote de influenza en San Luis Potosí', 'spa', 'US', 'San Luis Potosi is not St. Louis'),
         ('Asegura FGE en Buenavista motocicleta y droga', 'spa', 'MX', 'fifty towns are called Buenavista'),
         ('Celulares en las cárceles de alta seguridad', 'spa', 'BL', 'a word that holds a name is not the name'),

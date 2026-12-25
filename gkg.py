@@ -656,7 +656,7 @@ _OPENS = re.compile(r'^\s*(?:[,:.–—]|- )')
 # A word of the language, or a club or a surname, more often than the city.
 _MANY = re.compile(r'^(?:San|Santa|Santo|São|Santo) \w+$')  # a saint's name is a hundred towns'; the great ones stay
 _COMMON = {'Buenavista', 'Buena Vista', 'Victoria', 'Soledad', 'La Unión', 'Independencia', 'Libertad', 'La Libertad', 'Esperanza', 'Colón', 'Palmira', 'Centro', 'La Florida', 'Florida', 'Las Flores', 'Guadalupe', 'Trinidad', 'Concepción', 'Mercedes', 'Independence', 'Reading', 'Mobile', 'Orange', 'Concord', 'Hollywood', 'Nice', 'Tours', 'Union City', 'Surprise', 'Progreso', 'Reforma', 'Benito Juárez', 'Santiago', 'Colombo'}
-_NOT_A_CITY = {('por', 'Natal'), ('por', 'Santos'), ('por', 'Vitória'), ('hin', 'गया'), ('hin', 'गुना'), ('hin', 'बारी'), ('jpn', '福島市'), ('jpn', '松本市'), ('zho', '中央區'), ('zho', '丰田市')}
+_NOT_A_CITY = {('por', 'Natal'), ('por', 'Belém'), ('por', 'Santos'), ('por', 'Vitória'), ('hin', 'गया'), ('hin', 'गुना'), ('hin', 'बारी'), ('jpn', '福島市'), ('jpn', '松本市'), ('zho', '中央區'), ('zho', '丰田市')}
 _BY_LANG = {}
 _LATIN = ('spa', 'por', 'ita', 'fra', 'deu', 'eng')
 
