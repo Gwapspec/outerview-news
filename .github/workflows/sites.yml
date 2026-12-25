@@ -1,0 +1,30 @@
+# Do the places' own sites still stand? (world-view docs/DEAD-LINKS.md): once a week each site in sites.tsv is asked once, and those that are
+# surely gone (seen twice) are written to dead.json on the `sites` branch, rewritten each run so the repository stays small.
+name: sites
+on:
+  schedule:
+    - cron: '25 9 * * 3'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sites:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: node test_sites.mjs
+      - run: mkdir -p out && node sites.mjs sites.tsv out/dead.json
+        env:
+          UV_THREADPOOL_SIZE: '128'
+      - name: Publish the sites branch
+        working-directory: out
+        run: |
+          cp ../SITES-README.md README.md
+          git init -q
+          git checkout -q --orphan fresh
+          git config user.name "outerview-sites"
+          git config user.email "sites@outerview.world"
+          git add -A
+          git commit -q -m "sites $(date -u +%F)"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" fresh:sites
