@@ -7,6 +7,7 @@ const web = {
   'https://www.moved.com/': [200, '<title>Moved Inn</title>'],
   'http://plain.de/': [404], 'https://plain.de/': [200, '<title>Plain</title>'],
   'http://deep.com/menu': [404], 'https://deep.com/menu': [404], 'https://deep.com/': [200, '<title>Deep</title>'],
+  'https://shy.com/hotel/1': [404], 'https://shy.com/': [403],
   'https://sale.com/': [200, '<title>sale.com</title><p>This domain is for sale</p>'],
   'https://bet.us/': [200, '<title>Situs Slot Gacor Resmi Max Win</title>'],
   'https://wall.com/': [403], 'https://slow.com/': 'UND_ERR_CONNECT_TIMEOUT', 'https://cert.com/': 'CERT_HAS_EXPIRED', 'https://down.com/': [502],
@@ -25,6 +26,7 @@ await is('http://nowhere.com/', { v: 'nohost' }, 'a name that is no more, with w
 await is('https://moved.com/', { v: '', to: 'https://www.moved.com/' }, 'only "www." makes the difference: the address that works')
 await is('http://plain.de/', { v: '', to: 'https://plain.de/' }, 'only "https" makes the difference')
 await is('http://deep.com/menu', { v: 'gone' }, 'a deep page that is gone is gone, though its front page stands')
+await is('https://shy.com/hotel/1', { v: '' }, 'a company that shows robots nothing says nothing by its "not found"')
 await is('https://sale.com/', { v: 'sale' }, 'a name for sale')
 await is('https://bet.us/', { v: 'taken' }, 'a betting page in its place')
 for (const u of ['wall', 'slow', 'cert', 'down']) await is(`https://${u}.com/`, { v: '' }, `${u}: we do not know, the link stays`)

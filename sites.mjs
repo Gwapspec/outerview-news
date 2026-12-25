@@ -76,6 +76,9 @@ export async function look(url, send = fetch, note = () => {}) {
       if (b.status >= 200 && b.status < 300) { const w = reads(b.url, b.text); return w ? { v: w } : { v: '', to: safe } }
       if (b.status !== 404 && b.status !== 410 && b.status !== 0) return { v: '' }
     }
+    // A company that shows robots no front page either tells us nothing by its "not found" (Marriott, 2026-12-25).
+    const top = `${new URL(u).origin}/`
+    if (top !== u) { const f = await open(top, send); if (!(f.status >= 200 && f.status < 300) && f.status !== 404 && f.status !== 410) return { v: '' } }
     return { v: 'gone' }
   }
   return { v: a.status >= 200 && a.status < 300 ? reads(a.url, a.text) : '' }
