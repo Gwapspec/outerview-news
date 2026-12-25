@@ -48,12 +48,24 @@ PAID_PATH = re.compile(r'/online_features/', re.I)
 # Bangkok, Washington, Liverpool: ten such rows in one day's files), so each was pinned to that city as its news.
 # "Prediksi Skor" (a match's score) and "Prediksi Cuaca" (the weather) are news and are kept.
 LOTTERY_TIPS = re.compile(r'\btogel\b|\bprediksi\s+syair\b|\bsyair\s+togel\b', re.I)
+# Nor is a horoscope: it is about no place, and a pin on it is an accident (seen 2026-12-25: "Soralla de los Ángeles", who
+# writes one, opened Los Angeles; five of a paper in Uruguay stood in "Suède"). 33 of that day's 42,321 rows, each read by
+# hand. The day's news about an astrologer has none of these words and is kept.
+HOROSCOPE = re.compile(r"\bhor[oó]scop|\bhoroskop|\boroscop|гороскоп|\bzodiac signs?\b|знак\w*\s+зодиака|星座.{0,3}(?:運勢|运势)|今日の運勢|오늘의 운세|별자리 운세|राशिफल|\bburç yorum|توقعات الأبراج|حظك اليوم", re.I)
+# Nor an escort's advertisement written as an article (2026-12-25: a city guide's opened Dubai). Only an advertisement's own
+# words: "police close an escort service" is news and is kept.
+ADULT_AD = re.compile(r"\bprivate companions?\b|\bcompanion(?:ship)? etiquette\b|\b(?:elite|luxury|high[- ]class|independent) (?:female |male )?(?:escorts?|companions?) (?:in|for|service|agency)\b|\bcall girls? (?:service|number|whatsapp) in\b", re.I)
+
+
+def not_news(title):
+    """By its title alone: lottery tips, a horoscope, an escort's advertisement."""
+    return bool(LOTTERY_TIPS.search(title) or HOROSCOPE.search(title) or ADULT_AD.search(title))
 
 
 def paid(s):
     """A sponsored feature or press release, by where its link sits: the row's own link, or most of its outlets'.
-    Or a page of lottery tips, by its title. Neither is news."""
-    if PAID_PATH.search(s.get('u') or '') or LOTTERY_TIPS.search(s.get('t') or ''):
+    Or a page that is no news by its title (`not_news`)."""
+    if PAID_PATH.search(s.get('u') or '') or not_news(s.get('t') or ''):
         return True
     urls = [u for u in (s.get('us') or []) if u]
     return bool(urls) and sum(1 for u in urls if PAID_PATH.search(u)) * 2 > len(urls)
@@ -740,7 +752,7 @@ def parse(zip_bytes, default_lang):
                 if not m:
                     continue
                 title = tidy(m.group(1))
-                if len(title) < 12 or BAD_TITLE.match(title) or PAID_PATH.search(cols[4]) or LOTTERY_TIPS.search(title):
+                if len(title) < 12 or BAD_TITLE.match(title) or PAID_PATH.search(cols[4]) or not_news(title):
                     continue
                 oc = outlet_country(cols[3])
                 loc = best_location(cols[10], title, oc)
