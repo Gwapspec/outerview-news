@@ -48,6 +48,15 @@ def country_of(row):
     return known.most_common(1)[0][0] if known else ''
 
 
+def told_in(row, land):
+    """(site, link) of the telling's first outlet based in that country. The row's own site stands for the headline's first
+    outlet, and may be from another country than most of them: on 2026-12-25 a site of Lebanon was listed as Ghana's."""
+    ds, us, dc = row.get('ds') or [], row.get('us') or [], row.get('dc') or []
+    if len(ds) == len(us) == len(dc) and land in dc:
+        return ds[dc.index(land)], us[dc.index(land)]
+    return row['d'], row['u']
+
+
 def common(event):
     """How many of an event's tellings hold each word."""
     return collections.Counter(w for r in event for w in words(r['t']))
@@ -204,12 +213,16 @@ def world_top(rows, limit=60):
     out = []
     for lands, tellings, _, ev in ranked[:limit]:
         top = dict(face(ev))
-        others, used = [], {country_of(top)}
+        others, used, sites = [], {country_of(top)}, {top['d']}
         for r in sorted(ev, key=lambda r: -r.get('n', 1)):  # one a country first, so the list is as wide as the event
             c = country_of(r)
             if r['u'] != top['u'] and c and c not in used:
+                site, link = told_in(r, c)
+                if site in sites:
+                    continue
                 used.add(c)
-                others.append([r['d'], r['t'], r['u'], c])
+                sites.add(site)
+                others.append([site, r['t'], link, c])
         top['wc'], top['wt'], top['wo'] = lands, tellings, others[:8]
         out.append(top)
     return out

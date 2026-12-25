@@ -51,4 +51,15 @@ FREE = [row(t, c, cc='KE') for t, c in (('Kenya officially Ebola-free: health mi
 ENDS = [row(t, c, cc='KE') for t, c in (('Kenya declares end of Ebola outbreak', 'KE'), ('Kenya declares Ebola outbreak over', 'IN'), ('Ebola outbreak in Kenya declared over', 'US'), ('Kenya: end of Ebola outbreak declared', 'UK'), ('Kenya free of Ebola as outbreak declared over', 'CH'))]
 check('"Ebola-free" is told about Ebola', len(world.join([FREE, ENDS], FILL + FREE + ENDS)), 1)
 check('nothing in, nothing out', world.join([], []), [])
+# 2026-12-25: cedarnews.net (Lebanon) stood on one story twice, once as Ghana's: its headline also ran on two sites of Ghana.
+def shared(t, sites, d=None):
+    r = row(t, sites[0][1], d=sites[0][0])
+    r['n'], r['ds'], r['us'], r['dc'] = len(sites), [d for d, _ in sites], [f'https://{d}/x{abs(hash(t))}' for d, _ in sites], [c for _, c in sites]
+    return r
+TWICE = MINE[:2] + [shared('Kassala gold mine collapse kills 35 in Sudan', [('cedar.net', 'LE'), ('gold.com.gh', 'GH'), ('joy.com.gh', 'GH')]), shared('Gold mine collapse in Kassala, Sudan, leaves 35 miners dead', [('cedar.net', 'LE'), ('wide.net.au', 'AS')])]
+told = world.world_top(FILL + TWICE)[0]
+home = {'cedar.net': 'LE', 'gold.com.gh': 'GH', 'joy.com.gh': 'GH', 'wide.net.au': 'AS'}
+check('a site is listed under its own country, with its own link', [(o[0], o[3]) for o in told['wo'] if home.get(o[0], o[3]) != o[3] or o[0] not in o[2]], [])
+check('Ghana is listed by a site of Ghana', [o[0] for o in told['wo'] if o[3] == 'GH'], ['gold.com.gh'])
+check('no site is listed twice', len({o[0] for o in told['wo']} | {told['d']}), len(told['wo']) + 1)
 print(OK, 'ok')
