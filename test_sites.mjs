@@ -6,7 +6,7 @@ const web = {
   'https://good.com/': [200, '<title>Good Hotel</title>'],
   'https://www.moved.com/': [200, '<title>Moved Inn</title>'],
   'http://plain.de/': [404], 'https://plain.de/': [200, '<title>Plain</title>'],
-  'http://deep.com/menu': [404], 'https://deep.com/menu': [404], 'https://deep.com/': [200, '<title>Deep</title>'],
+  'http://deep.com/menu': [404], 'https://deep.com/menu': [404], 'https://deep.com/': [200, '<title>Deep</title>'], 'http://deep.com/': [200, '<title>Deep</title>'],
   'https://shy.com/hotel/1': [404], 'https://shy.com/': [403],
   'https://sale.com/': [200, '<title>sale.com</title><p>This domain is for sale</p>'],
   'https://bet.us/': [200, '<title>Situs Slot Gacor Resmi Max Win</title>'],
