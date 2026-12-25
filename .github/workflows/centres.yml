@@ -1,0 +1,30 @@
+# Where is the middle of a city? (world-view docs/CENTRES.md): by hand only. Counts what stands within a walk of each candidate, out of
+# Overture Maps' places, and publishes the counts on the `centres` branch.
+name: centres
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  centres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q duckdb==2.0.0
+      - run: python3 -I places/centres.py
+        env:
+          CENTRES_OUT: out
+      - name: Publish the centres branch
+        working-directory: out
+        run: |
+          git init -q
+          git checkout -q --orphan fresh
+          git config user.name "outerview-centres"
+          git config user.email "centres@outerview.world"
+          git add -A
+          git commit -q -m "centres $(date -u +%F)"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" fresh:centres
