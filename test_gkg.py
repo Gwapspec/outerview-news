@@ -115,6 +115,39 @@ for x in ['Video: HORÓSCOPO CAPRICORNIO 2027 PREDICCIONES 2027 Soralla de los �
     ok(g.paid({'u': 'https://example.com/h', 't': x}), 'no news by its title: ' + x[:44])
 for x in ['Stalin taunts TN CM over 3 files, says no astrologer, auspicious time needed to open policy files', 'Police close escort service in Leeds after raids', 'Zodiac killer cipher solved after 51 years', 'Fire crews escort residents home in Dubai Marina', 'Companion planting: how to keep pests off your tomatoes', 'New telescope finds a comet in the constellation of Leo']:
     ok(not g.paid({'u': 'https://example.com/n', 't': x}), 'news is kept: ' + x[:44])
+# the headline in its own language (world-view docs/TRUE-PLACE.md, 2026-12-25)
+def hc(title, lang, home):
+    r = g.headline_city(title, lang, home)
+    return r and r[0]
+for title, lang, home, want in [
+        ('Napoli, neonata muore dopo un parto travagliato', 'ita', 'IT', 'Naples'),
+        ('Un ancien médecin breton condamné pour viols retrouvé à Lille après deux ans de cavale', 'fra', 'FR', 'Lille'),
+        ('Emcali: cortes y trabajos en Cali este 25 de diciembre', 'spa', 'CO', 'Cali'),
+        ('Defesa Civil emite alerta vermelho para tempestades em Ponta Grossa', 'por', 'BR', 'Ponta Grossa'),
+        ('A46 bei Neuss: Auto steht in Flammen', 'deu', 'GM', 'Neuss'),
+        ('В Омске за 850 млн рублей построят комплекс', 'rus', 'RS', 'Omsk'),
+        ('Шквалистый ветер опрокинул четыре «Газели» под Махачкалой', 'rus', 'RS', 'Makhachkala'),
+        ('深圳冲出一家电子材料IPO', 'zho', 'CH', 'Shenzhen'),
+        ('تعز.. حين يصبح الحصار والقتل سؤالاً', 'ara', 'YM', 'Taiz'),
+        ('Two held with banned thread in Ludhiana', 'eng', 'IN', 'Ludhiana')]:
+    ok(hc(title, lang, home) == want, 'the headline says where: ' + want)
+for title, lang, home, why in [
+        ('Исчезновение семьи Усольцевых в Красноярском крае', 'rus', 'RS', 'a region is not its city'),
+        ('Natal sem água: moradores denunciam falta de abastecimento', 'por', 'BR', 'Natal is Christmas'),
+        ('Brote de influenza en San Luis Potosí', 'spa', 'US', 'San Luis Potosi is not St. Louis'),
+        ('Asegura FGE en Buenavista motocicleta y droga', 'spa', 'MX', 'fifty towns are called Buenavista'),
+        ('Celulares en las cárceles de alta seguridad', 'spa', 'BL', 'a word that holds a name is not the name'),
+        ('Napoli, neonata muore dopo un parto', 'ita', 'SP', 'a city abroad needs more than the headline'),
+        ('Hay alerta por el clima en todo el país', 'spa', 'PE', 'clima does not name Lima'),
+        ('Fernando Mendoza habla de su futuro', 'spa', 'AR', 'a surname says no place'),
+        ('Napoli, neonata muore dopo un parto', 'ita', '', 'a paper of no known country says none')]:
+    ok(hc(title, lang, home) is None, why)
+CH = "1#China#CH#CH##35#105#CH#40;4#Beijing, Beijing, China#CH#CH22##39.929#116.388#-1898541#2500"
+ok(g.best_location('4#Jingdong, Guangdong, China#CH#CH30##23.5#116.2#-1#10;4#Jingdong, Guangdong, China#CH#CH30##23.5#116.2#-1#80;4#Jingdong, Guangdong, China#CH#CH30##23.5#116.2#-1#300;' + CH, '刘强东出手那一刻，有没有想起孙宏斌的悲剧', 'CH', 'zho')['type'] == '1', 'JD.com is no village in Guangdong: the story sits on China')
+ok(g.best_location('4#Guan Cun, Guangdong, China#CH#CH30##23.5#116.2#-1#10;4#Guan Cun, Guangdong, China#CH#CH30##23.5#116.2#-1#50;1#Vietnam#VM#VM##16#106#VM#900', '广角镜头销量排行榜 出行轻装上阵', 'CH', 'zho') is None, 'nor is an advert for lenses news of Vietnam')
+ok(g.best_location('4#Parma, Punjab, Pakistan#PK#PK04##31#72#-2#10;4#Parma, Punjab, Pakistan#PK#PK04##31#72#-2#90;1#Pakistan#PK#PK##30#70#PK#95', "Parma, donna nuda e ferita abbandonata davanti all'ospedale: è giallo", 'IT', 'ita')['name'] == 'Parma', 'Parma is in Italy when an Italian paper opens with it')
+ok(g.best_location('', 'Napoli, neonata muore dopo un parto travagliato', 'IT', 'ita')['name'] == 'Naples', 'a story GDELT gave no place has the one its headline says')
+ok(g.best_location('4#Cayma, Arequipa, Peru#PE#PE04##-16.38#-71.55#-3#10;4#Cayma, Arequipa, Peru#PE#PE04##-16.38#-71.55#-3#60', 'Arequipa: gastó 117 mil soles en campaña', 'PE', 'spa')['name'].startswith('Cayma'), 'a district of the city the headline names keeps its own pin')
 pf = tempfile.mkdtemp()
 json.dump({'s': [row('https://a.com/online_features/seasonal/falls.html', 'How to prevent falls this holiday season and beyond', n=50, ds=['a.com'] + ['p%d.com' % i for i in range(39)], us=['https://a.com/online_features/seasonal/falls.html'] + ['https://p%d.com/online_features/seasonal/falls_%d.html' % (i, i) for i in range(39)]),
                  row('https://n.com/news/vote', 'Parliament votes in a new prime minister', n=4, ds=['n.com', 'm.com', 'k.com', 'j.com'], us=['https://n.com/news/vote', 'https://m.com/world/vote-2', 'https://k.com/a/vote-3', 'https://j.com/b/vote-4'])]},

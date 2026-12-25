@@ -507,6 +507,10 @@ def _fold(s):
     return ''.join(ch for ch in unicodedata.normalize('NFD', (s or '').lower()) if unicodedata.category(ch) != 'Mn')
 
 
+POPULATION = {}  # (English name, lat, lng) -> people
+LOCAL_NAMES = {}  # (English name, lat, lng) of one of our cities -> its name by language, where it is another one
+
+
 def _known_cities():
     """The names of our 3,872 cities by ISO country (cities.json); GDELT's FIPS codes map to ISO through fips.json
     (made from the app's countryCodes.ts, itself from GeoNames countryInfo.txt, CC BY 4.0)."""
@@ -518,9 +522,17 @@ def _known_cities():
             fips = json.load(f)
     except Exception:  # noqa: BLE001
         return {}, {}, {}
+    try:
+        with open(os.path.join(here, 'city-names.json'), encoding='utf-8') as f:
+            local = json.load(f)['names']
+    except Exception:  # noqa: BLE001
+        local = {}
     by_name, by_iso = {}, {}
     for c in cities:
         by_name.setdefault((_fold(c[1]), c[2]), []).append((c[1], c[3], c[4]))
+        POPULATION[(c[1], c[3], c[4])] = c[5] or 0
+        if c[0] in local:
+            LOCAL_NAMES[(c[1], c[3], c[4])] = local[c[0]]
         by_iso.setdefault(c[2], []).append((_fold(c[1]), c[1], c[3], c[4]))
     return by_name, by_iso, fips
 
@@ -589,6 +601,7 @@ def region_namesake(name, iso, lat, lng):
     towns = [pt for c in named for pt in regions[c][1]]
     return bool(towns) and all(_km(lat, lng, la, lo) > REGION_NEAR_KM for la, lo in towns)
 PIN_KEEP = 5  # a city is the pin from this score
+SAID_KM = 60  # a pin this near the city the headline names is that story's place, a suburb maybe
 NAMESAKE_KM = 100  # a place with one of our cities' names farther than this from it is a namesake, not that city
 
 
@@ -597,7 +610,108 @@ def _km(lat1, lng1, lat2, lng2):
     return 2 * 6371 * math.asin(math.sqrt(a))
 
 
-def best_location(field, title='', home=''):
+_CITY_TAIL = {'zho': '市縣县區区', 'jpn': '市区町村', 'kor': '시군구'}
+_VOWEL_TAIL = 'аеиоуыэюяйь'
+_NAME_RE = {}
+
+
+def _name_re(lang, name):
+    """A city's name as a headline in this language writes it. Chinese, Japanese and Korean run words together: the name
+    without its "city" ending, two signs at least. Elsewhere it is a word of its own, so "clima" does not name Lima, nor
+    "seguridad" Segú; Russian may bend its end (Москва, "в Москве", "под Омском"); Arabic may carry "in", "to", "and"."""
+    key = (lang, name)
+    if key not in _NAME_RE:
+        if lang in _CITY_TAIL:
+            n = name[:-1] if len(name) > 2 and name[-1] in _CITY_TAIL[lang] else name
+            _NAME_RE[key] = re.compile(re.escape(n)) if len(n) >= 2 else None
+        elif len(name) < 3:
+            _NAME_RE[key] = None
+        elif lang == 'rus':
+            n = name[:-1] if len(name) >= 5 and name[-1] in _VOWEL_TAIL else name
+            _NAME_RE[key] = re.compile(r'(?<!\w)' + re.escape(n) + r'\w{0,3}(?!\w)')
+        elif lang == 'ara':
+            _NAME_RE[key] = re.compile(r'(?<!\w)[وبلف]?' + re.escape(name) + r'(?!\w)')
+        elif lang == 'hin':
+            _NAME_RE[key] = re.compile(r'(?<![\u0900-\u097f])' + re.escape(name) + r'(?![\u0900-\u097f])')
+        else:
+            _NAME_RE[key] = re.compile(r'(?<!\w)' + re.escape(name) + r'(?!\w)')
+    return _NAME_RE[key]
+
+
+def names_it(title, lang, name):
+    """Does the headline use this name of a city, in the headline's own language?"""
+    r = _name_re(lang, name) if name else None
+    return bool(r and r.search(title))
+
+
+# The headline says where (since 2026-12-25): "in" before the city, in the headline's language, or the city opening it.
+_IN = {
+    'eng': r'\b[Ii]n $',
+    'spa': r'\b[Ee]n $', 'por': r'\b[Ee]m $', 'ita': r'(?:^|[ :,«"])(?:[Aa]d?|[Ii]n) $', 'fra': r'(?:^|[ :,«"])[ÀàA] $',
+    'deu': r'\b(?:[Ii]n|[Bb]ei|[Aa]us) $', 'rus': r'(?:^|[ :,«"])(?:[Вв]о?|[Пп]од|[Ии]з) $', 'ara': r'(?:^| )في $',
+    'zho': r'(?:^|[：:｜|】\]在])$', 'jpn': r'(?:^|[：:｜|】\]」])$', 'kor': r'(?:^|[：:｜|】\] ])$', 'hin': r'(?:^|[ :,|])$',
+}
+_AFTER = {'hin': r'^ (?:में|के|की|का|से|जिले|पुलिस)\b', 'jpn': r'^(?:市|で|の|駅)', 'kor': r'^(?:시|에서|서)', 'zho': r'^(?![省部队隊])'}
+_OPENS = re.compile(r'^\s*(?:[,:.–—]|- )')
+# A word of the language, or a club or a surname, more often than the city.
+_MANY = re.compile(r'^(?:San|Santa|Santo|São|Santo) \w+$')  # a saint's name is a hundred towns'; the great ones stay
+_COMMON = {'Buenavista', 'Buena Vista', 'Victoria', 'Soledad', 'La Unión', 'Independencia', 'Libertad', 'La Libertad', 'Esperanza', 'Colón', 'Palmira', 'Centro', 'La Florida', 'Florida', 'Las Flores', 'Guadalupe', 'Trinidad', 'Concepción', 'Mercedes', 'Independence', 'Reading', 'Mobile', 'Orange', 'Concord', 'Hollywood', 'Nice', 'Tours', 'Union City', 'Surprise', 'Progreso', 'Reforma', 'Benito Juárez', 'Santiago', 'Colombo'}
+_NOT_A_CITY = {('por', 'Natal'), ('por', 'Santos'), ('por', 'Vitória'), ('hin', 'गया'), ('hin', 'गुना'), ('hin', 'बारी'), ('jpn', '福島市'), ('jpn', '松本市'), ('zho', '中央區'), ('zho', '丰田市')}
+_BY_LANG = {}
+_LATIN = ('spa', 'por', 'ita', 'fra', 'deu', 'eng')
+
+
+def _cities_in(lang, iso):
+    """Our cities of a country with their name in a language: [(name, (English name, lat, lng))], the longest first."""
+    key = (lang, iso)
+    if key not in _BY_LANG:
+        out = []
+        twice = {}
+        for _, en, _, _ in CITIES_BY_ISO.get(iso, ()):  # noqa: E501
+            twice[en] = twice.get(en, 0) + 1
+        for _, en, la, lo in CITIES_BY_ISO.get(iso, ()):
+            if twice[en] > 1:
+                continue  # two Springfields: the name alone does not say which
+            n = LOCAL_NAMES.get((en, la, lo), {}).get(lang) or (en if lang in _LATIN else '')
+            common = n in _COMMON or _MANY.match(n)
+            if common and POPULATION.get((en, la, lo), 0) < 1_500_000:
+                continue
+            if n and (lang, n) not in _NOT_A_CITY:
+                out.append((n, (en, la, lo)))
+        _BY_LANG[key] = sorted(out, key=lambda x: -len(x[0]))
+    return _BY_LANG[key]
+
+
+def headline_city(title, lang, home):
+    """The one city of the paper's own country that its headline says the story is in, or None. Strict on purpose: a town
+    with no story is honest, a story in the wrong town is not."""
+    if lang not in _IN or not home:
+        return None
+    iso = FIPS_ISO.get(home, home)
+    text = re.split(r'\s[|｜–—-]\s|｜|:: ', title)[0]  # what follows is most often the paper's own name
+    for name, city in _cities_in(lang, iso):
+        r = _name_re(lang, name)
+        m = r.search(text) if r else None
+        if not m:
+            continue
+        before, after = text[:m.start()], text[m.end():]
+        if lang in _AFTER and not re.search(_AFTER[lang], after):
+            continue
+        said = re.search(_IN[lang], before) or (lang == 'ara' and m.group(0)[0] == 'ب' and not name.startswith('ب'))
+        opens = not before.strip() and (_OPENS.match(after) or lang in ('zho', 'jpn', 'kor', 'hin'))
+        if not said and not opens:
+            continue
+        # "en San Luis Potosí" is not San Luis: a word that goes on with a capital is a longer name.
+        if lang in _LATIN and re.match(r'^[ -][A-ZÀ-Þ]', after):
+            continue
+        # "в Красноярском крае" is the region, "на Московском шоссе" a street: an adjective, not the city.
+        if lang == 'rus' and re.match(r'^\s+(?:кра|обл|район|округ|республик|шоссе|улиц|проспект|море|водохранилищ|направлени)', after):
+            continue
+        return city + (iso,)
+    return None
+
+
+def best_location(field, title='', home='', lang=''):
     """V2Locations: Type#Name#CC#ADM1#ADM2#Lat#Lng#FeatureID#Offset;... (every mention). A city (type 3 or 4) is the
     pin when the evidence for it scores PIN_KEEP: the headline names it (4), it is one of our 3,872 cities (3), each
     mention (2, up to three), mentioned early (2 in the first 300 characters, 1 in the first 1,000). GDELT resolves an
@@ -615,7 +729,11 @@ def best_location(field, title='', home=''):
     Portugal, Melbourne in Florida on Melbourne in Australia, Athens in Georgia on Athens in Greece, and 20 stories
     about Alexandria Ocasio-Cortez on Alexandria in Egypt. A city in another country than the outlet's is the pin
     only when the text also names that country, or another place in it. Without that the city is left out, and the
-    story sits on what else the text names; when it names nothing else it has no place and is not kept."""
+    story sits on what else the text names; when it names nothing else it has no place and is not kept.
+    Since 2026-12-25 the headline is read in its own language (`lang`; city-names.json, `names_it`), and when it says "in
+    Naples" of a city of the paper's own country (`headline_city`) that is the place, whatever GDELT read: "Parma, donna
+    ferita..." stood in Pakistan, "cortes en Cali" in Jordan, "Napoli, neonata muore" nowhere. Two hours of files, 13,700
+    headlines: 180 moved to the right city, 62 of them had no place; 70 of 70 read by hand were right or fair."""
     groups = {}
     order = []
     for loc in field.split(';'):
@@ -639,8 +757,10 @@ def best_location(field, title='', home=''):
             order.append(g)
         g['n'] += 1
         g['off'] = min(g['off'], off)
+    said = headline_city(title, lang, home)
+    here = {'name': said[0], 'cc': ISO_FIPS.get(said[3], said[3]), 'lat': said[1], 'lng': said[2], 'type': '4', 'pm': 1, 'ph': 1} if said else None
     if not order:
-        return None
+        return here
 
     def witnessed(cc, own):
         """Does the text name the country `cc` itself, or a place in it other than the names in `own`?"""
@@ -665,8 +785,12 @@ def best_location(field, title='', home=''):
         for n, name, la, lo in CITIES_BY_ISO.get(iso, ()):
             if len(n) >= 4 and n in t:
                 ours_named.setdefault(n, []).append((name, la, lo, iso))
+        for local, (en, la, lo) in _cities_in(lang, iso) if lang in _IN else ():
+            if (en, la, lo, iso) not in ours_named.get(_fold(en), ()) and names_it(title, lang, local):
+                ours_named.setdefault(_fold(en), []).append((en, la, lo, iso))
     cities = [g for g in order if g['rec']['type'] in ('3', '4')]
     best, best_score = None, -1
+    by_sound = []  # small towns read out of a Chinese or Japanese sound: they give no pin, and say the story is not elsewhere
 
     def consider(g, named, ours):
         nonlocal best, best_score
@@ -681,7 +805,14 @@ def best_location(field, title='', home=''):
         if not witnessed(rec['cc'], [name]):
             alone.append(g)
             continue
-        ours = any(_km(rec['lat'], rec['lng'], la, lo) <= NAMESAKE_KM for _, la, lo in KNOWN_CITIES.get((name, iso), ()))
+        mine = [c for c in KNOWN_CITIES.get((name, iso), ()) if _km(rec['lat'], rec['lng'], c[1], c[2]) <= NAMESAKE_KM]
+        ours = bool(mine)
+        # A small town in a Chinese or Japanese story (since 2026-12-25): GDELT reads their words by sound, and JD.com, a novel's
+        # hero and Beijing's Zhongguancun were villages in Guangdong. Of 42 read by hand 11 were right, of 11 Japanese hardly one.
+        if not ours and lang in ('zho', 'jpn') and iso in ('CN', 'TW', 'JP') and (name, iso) not in KNOWN_CITIES:
+            alone.append(g)
+            by_sound.append(g)
+            continue
         # A region's name read as a town in another region (since 2026-12-21): never the pin, never the fallback.
         if not ours and region_namesake(rec['name'], iso, rec['lat'], rec['lng']):
             alone.append(g)
@@ -689,6 +820,9 @@ def best_location(field, title='', home=''):
         # The headline names a longer place this name is part of ("Sao Bernardo" in "São Bernardo do Campo"): not this one.
         longer = any(o != name and name in o for o in ours_named)
         named = len(name) >= 3 and name in t and not longer
+        # The city by its name in the headline's own language and letters (since 2026-12-25): 哈尔滨, Londres, "в Москве".
+        if not named and lang:
+            named = any(names_it(title, lang, LOCAL_NAMES.get(c, {}).get(lang)) for c in mine)
         consider(g, named, ours)
     # GDELT put one of our cities' names somewhere else (a namesake, or a shorter name): our city is the pin when it is
     # the only one of that name in its country and no city the text lists is near it.
@@ -705,22 +839,33 @@ def best_location(field, title='', home=''):
             continue
         src = max(like, key=lambda g: g['n'])
         consider({'rec': {'name': name, 'cc': ISO_FIPS.get(iso, iso), 'lat': la, 'lng': lo, 'type': '4'}, 'n': src['n'], 'off': src['off']}, True, True)
-    if best and best_score >= PIN_KEEP:
+    # A town by its sound fills the text and the city that is left is named in passing: the story is not that city's either.
+    if best and by_sound and not best[1] and max(g['n'] for g in by_sound) >= 3 * best[0]['n']:
+        best = None
+    if best and best_score >= PIN_KEEP and not (here and _km(best[0]['rec']['lat'], best[0]['rec']['lng'], said[1], said[2]) > SAID_KM):
         g, named = best
-        return dict(g['rec'], pm=min(g['n'], 9), ph=1 if named else 0)
+        return dict(g['rec'], pm=min(g['n'], 9), ph=1 if named or here else 0)
+    # The headline says "in Naples", in its own language, and GDELT put the story elsewhere or nowhere.
+    if here:
+        return here
     if alone:
         order = [g for g in order if g not in alone]
         if not order:
             return None
     count = {}
-    for g in order:
+    for g in order + by_sound:
         if g['rec']['cc']:
             count[g['rec']['cc']] = count.get(g['rec']['cc'], 0) + g['n']
     main = max(count, key=count.get) if count else ''
+    # With such a town only its own country and the paper's are left to say: phone adverts stood on Vietnam and Nigeria.
+    if by_sound and main not in {g['rec']['cc'] for g in by_sound} | {home}:
+        return None
     for want in (('1',), ('2', '5')):
         for g in order:
             if g['rec']['type'] in want and g['rec']['cc'] == main:
                 return dict(g['rec'])
+    if by_sound:
+        return None  # its country is not named as such, and the rest of the list is not where it is
     return dict(order[0]['rec'])
 
 
@@ -755,13 +900,13 @@ def parse(zip_bytes, default_lang):
                 if len(title) < 12 or BAD_TITLE.match(title) or PAID_PATH.search(cols[4]) or not_news(title):
                     continue
                 oc = outlet_country(cols[3])
-                loc = best_location(cols[10], title, oc)
-                if not loc:
-                    continue
                 lang = default_lang
                 if not lang:
                     lm = LANG_RE.search(cols[25])
                     lang = lm.group(1) if lm else 'und'
+                loc = best_location(cols[10], title, oc, lang)
+                if not loc:
+                    continue
                 tone = cols[15].split(',')[0] if cols[15] else ''
                 try:
                     tone = round(float(tone), 1)
