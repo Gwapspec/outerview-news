@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: write
+    outputs:
+      saved: ${{ steps.save.outputs.saved }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -33,12 +35,13 @@ jobs:
           case "$CITIES" in ''|*[!0-9]*) CITIES=400;; esac
           python3 -I places/seed.py "$CITIES"
       - name: Commit
+        id: save
         if: always()
         run: |
           git config user.name outerview-places
           git config user.email places@outerview.world
           git add places/data
-          git diff --cached --quiet && echo "no change" || (git commit -q -m "places $(date -u +%F)" && git pull -q --rebase && git push -q)
+          git diff --cached --quiet && echo "no change" || (git commit -q -m "places $(date -u +%F)" && git pull -q --rebase && git push -q && echo "saved=yes" >> "$GITHUB_OUTPUT")
   import:
     needs: seed
     if: ${{ always() }}
@@ -48,8 +51,12 @@ jobs:
       - name: Import into the database
         env:
           PUSH_RUN_TOKEN: ${{ secrets.PUSH_RUN_TOKEN }}
+          SAVED: ${{ needs.seed.outputs.saved }}
         run: |
           if [ -z "$PUSH_RUN_TOKEN" ]; then echo "no token, the site imports on first view"; exit 0; fi
+          # GitHub hands out a file's old copy for up to five minutes. On 2026-12-26 the import came ten seconds after the push, read the
+          # old index and found nothing to do, with 268 cities just read again.
+          if [ "$SAVED" = yes ]; then sleep 330; fi
           for i in $(seq 1 150); do r=$(curl -s -m 90 -X POST https://outerview.world/api/places/import -H "Authorization: Bearer $PUSH_RUN_TOKEN"); echo "$r"; case "$r" in *'"left":0'*|''|*error*) break;; esac; done
   # Keep going while cities are left (the 6-hour cron is only the backstop; GitHub throttles crons).
   next:

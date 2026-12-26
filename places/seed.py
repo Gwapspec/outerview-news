@@ -12,6 +12,9 @@ N = int(sys.argv[1]) if len(sys.argv) > 1 else 40
 MINUTES = float(os.environ.get("SEED_MINUTES", "40"))  # stop in time for the commit; the job has a hard timeout
 START = time.time()
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import release  # noqa: E402  (beside this file)
+
 queue = json.load(open(os.path.join(HERE, "queue.json")))
 idx_path = os.path.join(HERE, "data", "index.json")
 index = json.load(open(idx_path)) if os.path.exists(idx_path) else {}
@@ -65,7 +68,19 @@ def fetch(c, bbox, out):
     return False, err
 
 
+if todo:
+    try:
+        os.environ["OVERTURE_RELEASE"] = release.ask()
+    except Exception as e:
+        sys.exit(f"Overture's store did not say which editions it has ({e}): nothing read, nothing changed")
+    if not os.environ["OVERTURE_RELEASE"]:
+        sys.exit("Overture's store names no edition: nothing read, nothing changed")
+    print(f"overture {os.environ['OVERTURE_RELEASE']}", flush=True)
+
+lost = 0  # failures in a row: three, and it is the source, not the city
 for c in todo:
+    if lost >= 3:
+        sys.exit("three cities in a row could not be read: stopped, the rest waits for the next run")
     if time.time() - START > MINUTES * 60:
         print(f"time budget of {MINUTES:.0f} min spent, the rest waits for the next run", flush=True)
         break
@@ -87,9 +102,11 @@ for c in todo:
         print(f"FAIL {c['id']} {err}", flush=True)
         if os.path.exists(out + ".tmp"):
             os.remove(out + ".tmp")
-        index[c["id"]] = {"n": 0, "updated": today, "fail": 1, "attempts": int(prev.get("attempts", 0)) + 1}
+        index[c["id"]] = release.after_failure(prev, today)  # a city we hold keeps its line
         json.dump(index, open(idx_path, "w"), sort_keys=True)
+        lost += 1
         continue
+    lost = 0
     os.replace(out + ".tmp", out)
     n = sum(1 for _ in open(out))
     index[c["id"]] = {"n": n, "updated": today, **({"again": AGAIN["day"]} if c in redo else {})}
