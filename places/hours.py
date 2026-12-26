@@ -98,7 +98,9 @@ def metres(la1, lo1, la2, lo2):
 
 
 def get_json(url):
-    req = urllib.request.Request(url, headers={'user-agent': UA})
+    # Our own site builds a city's list for a visit with a hand on it, and gives a robot only what is kept (world-view docs/PEOPLE-FIRST.md): this job is
+    # ours and says so. Without it 156 of 268 cities came back empty on 2026-12-26, and were left out without a word.
+    req = urllib.request.Request(url, headers={'user-agent': UA, **({'cookie': 'ov_hand=1'} if url.startswith(SITE + '/') else {})})
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.load(r)
 
@@ -114,6 +116,13 @@ def _again_ids():
 
 
 AGAIN_IDS = _again_ids()
+SILENT = []  # cities asked of the site that gave no places
+SILENT_MAX = 10  # more than this many and nothing is published: the branch is written whole, so a city left out loses its hours
+
+
+def site_places(answer):
+    """The places in the site's answer; none when it held the list back or has none."""
+    return [] if not isinstance(answer, dict) or answer.get('held') else (answer.get('items') or [])
 
 
 def from_file(city_id):
@@ -128,11 +137,17 @@ def our_places(city_id):
     if from_file(city_id):
         with open(path, encoding='utf-8') as f:
             return [json.loads(line) for line in f if line.strip()]
-    try:
-        return get_json(f'{SITE}/api/pois?place={city_id}&n=60').get('items') or []
-    except Exception as e:  # noqa: BLE001 - one city's miss is not the run's
-        print(f'  {city_id}: the site did not answer ({e})', flush=True)
-        return []
+    for wait in (0, 5, 20):
+        time.sleep(wait)
+        try:
+            got = site_places(get_json(f'{SITE}/api/pois?place={city_id}&n=60'))
+        except Exception as e:  # noqa: BLE001 - one city's miss is not the run's
+            print(f'  {city_id}: the site did not answer ({e})', flush=True)
+            continue
+        if got:
+            return got
+    SILENT.append(city_id)
+    return []
 
 
 def osm_rows(con, table, box):
@@ -405,6 +420,9 @@ def main(args):
             time.sleep(0.3)  # the site's answer: gently
     print(f'hours: {total} places in {sum(1 for r, *_ in done.values() if r)} cities; {unread} values the parser could not read; {time.time() - t0:.0f} s', flush=True)
     print(f'markets: {n_markets} with hours in {sum(1 for v in done.values() if v[4])} cities', flush=True)
+    print(f'silent: {len(SILENT)} cities gave no places {SILENT[:12]}', flush=True)
+    if len(SILENT) > SILENT_MAX:
+        sys.exit(f'{len(SILENT)} cities gave no places: nothing published, the last good files stay')
 
     # Photos: Wikidata's image for each linked place, then each file's author and licence from Commons.
     every_wd = sorted({q for _, wds, *_ in done.values() for q in wds.values()})

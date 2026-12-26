@@ -42,6 +42,9 @@ p, c = place('ロイヤルホスト新宿店'), ('node', 2, ['ロイヤルホス
 own = h.fold(p['name'])
 nm = h.keep_names({'en': 'Royal Host', 'ja': 'ロイヤルホスト', '_': 'ロイヤルホスト'}, own)
 ok(nm == {'en': 'Royal Host'}, f'a branch keeps the chain\'s English name and drops the piece of its own ({nm})')
+# The site's answer: a list held back is no list (2026-12-26: 156 cities left out without a word)
+ok(h.site_places({'items': [{'id': 'a'}]}) == [{'id': 'a'}], 'a list is a list')
+ok(h.site_places({'items': [], 'held': 'open'}) == [] and h.site_places({'items': [{'id': 'a'}], 'held': 'open'}) == [] and h.site_places(None) == [], 'a list held back, or none, is none')
 print('all good')
 # The places people know join their city's own, each once
 ok([p['id'] for p in h.with_known([{'id': 'a'}, {'id': 'b'}], [{'id': 'b'}, {'id': 'c'}])] == ['a', 'b', 'c'], 'a known place already held is not listed twice')
