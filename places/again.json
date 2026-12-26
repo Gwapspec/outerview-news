@@ -1,5 +1,5 @@
 {
- "day": "2026-12-21",
+ "day": "2026-12-26",
  "why": "The first 204 cities were loaded by hand on 2026-11-06 from a box of about 1.5 km, and the site never reads a city that holds rows again. These 36 were left with fewer than 20 places to stay or 30 to eat at their centre (read in the site's database and on the live app, 2026-12-21). They are read again with this job's own box and rule; the site ADDS the rows it does not hold and changes none (world-view docs/THIN-CITIES.md).",
  "cities": [
   {
@@ -106,14 +106,14 @@
   },
   {
    "id": "az/baku",
-   "lat": 40.378,
-   "lng": 49.892,
+   "lat": 40.37556,
+   "lng": 49.8325,
    "population": 2351300
   },
   {
    "id": "br/brasilia",
-   "lat": -15.78,
-   "lng": -47.93,
+   "lat": -15.79389,
+   "lng": -47.88278,
    "population": 2207718
   },
   {
@@ -160,8 +160,8 @@
   },
   {
    "id": "jo/amman",
-   "lat": 31.955,
-   "lng": 35.945,
+   "lat": 31.94972,
+   "lng": 35.93278,
    "population": 1275857
   },
   {
@@ -217,807 +217,1401 @@
    "lat": 8.994,
    "lng": -79.52,
    "population": 408168
+  },
+  {
+   "id": "ae/abu-dhabi",
+   "lat": 24.46667,
+   "lng": 54.36667,
+   "population": 1807000
+  },
+  {
+   "id": "ae/ajman",
+   "lat": 25.41361,
+   "lng": 55.44556,
+   "population": 490035
+  },
+  {
+   "id": "ae/dubai",
+   "lat": 25.20472,
+   "lng": 55.27083,
+   "population": 3790000
+  },
+  {
+   "id": "ae/musaffah",
+   "lat": 24.33333,
+   "lng": 54.51667,
+   "population": 243341
+  },
+  {
+   "id": "ae/sharjah",
+   "lat": 25.3575,
+   "lng": 55.39083,
+   "population": 1800000
+  },
+  {
+   "id": "al/durres",
+   "lat": 41.31333,
+   "lng": 19.44583,
+   "population": 195920
+  },
+  {
+   "id": "ao/maianga",
+   "lat": -8.81806,
+   "lng": 13.22889,
+   "population": 727681
+  },
+  {
+   "id": "ar/cordoba",
+   "lat": -31.41667,
+   "lng": -64.18333,
+   "population": 2106734
+  },
+  {
+   "id": "ar/posadas",
+   "lat": -27.36667,
+   "lng": -55.9,
+   "population": 305874
+  },
+  {
+   "id": "ar/resistencia",
+   "lat": -27.45139,
+   "lng": -58.98667,
+   "population": 290793
+  },
+  {
+   "id": "ar/salta",
+   "lat": -24.78333,
+   "lng": -65.41667,
+   "population": 520683
+  },
+  {
+   "id": "ar/san-luis",
+   "lat": -33.3,
+   "lng": -66.33333,
+   "population": 169947
+  },
+  {
+   "id": "au/townsville",
+   "lat": -19.25,
+   "lng": 146.81667,
+   "population": 201313
+  },
+  {
+   "id": "ba/banja-luka",
+   "lat": 44.7725,
+   "lng": 17.1925,
+   "population": 221106
+  },
+  {
+   "id": "ba/sarajevo",
+   "lat": 43.85639,
+   "lng": 18.41306,
+   "population": 696731
+  },
+  {
+   "id": "bo/sucre",
+   "lat": -19.0475,
+   "lng": -65.26,
+   "population": 224838
+  },
+  {
+   "id": "br/feira-de-santana",
+   "lat": -12.25,
+   "lng": -38.95,
+   "population": 616272
+  },
+  {
+   "id": "br/fortaleza",
+   "lat": -3.7275,
+   "lng": -38.5275,
+   "population": 2400000
+  },
+  {
+   "id": "br/garanhuns",
+   "lat": -8.89028,
+   "lng": -36.49278,
+   "population": 151803
+  },
+  {
+   "id": "br/nossa-senhora-do-socorro",
+   "lat": -10.855,
+   "lng": -37.05917,
+   "population": 204081
+  },
+  {
+   "id": "br/samambaia",
+   "lat": -15.87611,
+   "lng": -48.08861,
+   "population": 218840
+  },
+  {
+   "id": "br/santarem",
+   "lat": -2.43,
+   "lng": -54.72,
+   "population": 360871
+  },
+  {
+   "id": "br/sao-bernardo-do-campo",
+   "lat": -23.7,
+   "lng": -46.55,
+   "population": 840499
+  },
+  {
+   "id": "br/sao-jose",
+   "lat": -27.6,
+   "lng": -48.61667,
+   "population": 295658
+  },
+  {
+   "id": "by/bobruysk",
+   "lat": 53.15,
+   "lng": 29.23333,
+   "population": 205502
+  },
+  {
+   "id": "ca/edmonton",
+   "lat": 53.53444,
+   "lng": -113.49028,
+   "population": 1010899
+  },
+  {
+   "id": "ca/etobicoke",
+   "lat": 43.61611,
+   "lng": -79.5125,
+   "population": 365000
+  },
+  {
+   "id": "ca/longueuil",
+   "lat": 45.53333,
+   "lng": -73.51667,
+   "population": 229330
+  },
+  {
+   "id": "ca/montreal",
+   "lat": 45.50889,
+   "lng": -73.55417,
+   "population": 1762949
+  },
+  {
+   "id": "ca/surrey",
+   "lat": 49.19,
+   "lng": -122.84889,
+   "population": 568322
+  },
+  {
+   "id": "ca/vancouver",
+   "lat": 49.26083,
+   "lng": -123.11389,
+   "population": 662248
+  },
+  {
+   "id": "ca/victoria",
+   "lat": 48.42833,
+   "lng": -123.36472,
+   "population": 289625
+  },
+  {
+   "id": "ca/windsor",
+   "lat": 42.31417,
+   "lng": -83.03667,
+   "population": 229660
+  },
+  {
+   "id": "cd/bukavu",
+   "lat": -2.50611,
+   "lng": 28.86083,
+   "population": 816811
+  },
+  {
+   "id": "cf/bangui",
+   "lat": 4.37333,
+   "lng": 18.56278,
+   "population": 812407
+  },
+  {
+   "id": "ch/basel",
+   "lat": 47.55806,
+   "lng": 7.58778,
+   "population": 177595
+  },
+  {
+   "id": "ch/zuerich",
+   "lat": 47.37444,
+   "lng": 8.54111,
+   "population": 415367
+  },
+  {
+   "id": "cl/penalolen",
+   "lat": -33.48333,
+   "lng": -70.55,
+   "population": 241599
+  },
+  {
+   "id": "cl/quilicura",
+   "lat": -33.36667,
+   "lng": -70.73333,
+   "population": 210410
+  },
+  {
+   "id": "cl/santiago",
+   "lat": -33.4375,
+   "lng": -70.65,
+   "population": 4837295
+  },
+  {
+   "id": "cn/dunhuang",
+   "lat": 40.14111,
+   "lng": 94.66389,
+   "population": 186027
+  },
+  {
+   "id": "cn/foshan",
+   "lat": 23.0214,
+   "lng": 113.1216,
+   "population": 9042509
+  },
+  {
+   "id": "cn/fuzhou",
+   "lat": 26.0743,
+   "lng": 119.2964,
+   "population": 4094491
+  },
+  {
+   "id": "cn/longgang",
+   "lat": 22.7209,
+   "lng": 114.2469,
+   "population": 215273
+  },
+  {
+   "id": "cn/suzhou",
+   "lat": 31.3,
+   "lng": 120.61944,
+   "population": 6715559
+  },
+  {
+   "id": "cn/xuzhou",
+   "lat": 34.265,
+   "lng": 117.187,
+   "population": 1253991
+  },
+  {
+   "id": "co/barranquilla",
+   "lat": 10.98333,
+   "lng": -74.80194,
+   "population": 1206319
+  },
+  {
+   "id": "co/cucuta",
+   "lat": 7.89417,
+   "lng": -72.50389,
+   "population": 777106
+  },
+  {
+   "id": "co/santa-marta",
+   "lat": 11.24194,
+   "lng": -74.20528,
+   "population": 499192
+  },
+  {
+   "id": "de/mainz",
+   "lat": 49.99944,
+   "lng": 8.27361,
+   "population": 222889
+  },
+  {
+   "id": "ec/ambato",
+   "lat": -1.2422,
+   "lng": -78.6289,
+   "population": 387309
+  },
+  {
+   "id": "ec/quito",
+   "lat": -0.22,
+   "lng": -78.5125,
+   "population": 2781641
+  },
+  {
+   "id": "eg/6th-of-october-city",
+   "lat": 29.98333,
+   "lng": 30.96667,
+   "population": 368650
+  },
+  {
+   "id": "eg/suez",
+   "lat": 29.96667,
+   "lng": 32.55,
+   "population": 699541
+  },
+  {
+   "id": "es/granada",
+   "lat": 37.175,
+   "lng": -3.6,
+   "population": 233532
+  },
+  {
+   "id": "es/sevilla",
+   "lat": 37.38861,
+   "lng": -5.995,
+   "population": 686741
+  },
+  {
+   "id": "et/awasa",
+   "lat": 7.05,
+   "lng": 38.46667,
+   "population": 422200
+  },
+  {
+   "id": "fr/lyon",
+   "lat": 45.7675,
+   "lng": 4.835,
+   "population": 520774
+  },
+  {
+   "id": "gb/stoke-on-trent",
+   "lat": 53.0255,
+   "lng": -2.1761,
+   "population": 258366
+  },
+  {
+   "id": "gb/sutton",
+   "lat": 51.3656,
+   "lng": -0.1963,
+   "population": 187600
+  },
+  {
+   "id": "ge/tbilisi",
+   "lat": 41.7225,
+   "lng": 44.7925,
+   "population": 1049498
+  },
+  {
+   "id": "gn/conakry",
+   "lat": 9.50917,
+   "lng": -13.71222,
+   "population": 1928389
+  },
+  {
+   "id": "hk/kwai-chung",
+   "lat": 22.36667,
+   "lng": 114.125,
+   "population": 331600
+  },
+  {
+   "id": "hk/ma-on-shan",
+   "lat": 22.42194,
+   "lng": 114.2325,
+   "population": 215200
+  },
+  {
+   "id": "hk/tseung-kwan-o",
+   "lat": 22.3043,
+   "lng": 114.2494,
+   "population": 412900
+  },
+  {
+   "id": "hk/wong-tai-sin",
+   "lat": 22.34164,
+   "lng": 114.19303,
+   "population": 425235
+  },
+  {
+   "id": "id/banda-aceh",
+   "lat": 5.55,
+   "lng": 95.3175,
+   "population": 267962
+  },
+  {
+   "id": "id/ciputat",
+   "lat": -6.31111,
+   "lng": 106.76194,
+   "population": 207858
+  },
+  {
+   "id": "id/karawang",
+   "lat": -6.3125,
+   "lng": 107.295,
+   "population": 307880
+  },
+  {
+   "id": "id/makassar",
+   "lat": -5.1331,
+   "lng": 119.4136,
+   "population": 1474393
+  },
+  {
+   "id": "id/surakarta",
+   "lat": -7.56667,
+   "lng": 110.81667,
+   "population": 526870
+  },
+  {
+   "id": "ie/dublin",
+   "lat": 53.35,
+   "lng": -6.26028,
+   "population": 1024027
+  },
+  {
+   "id": "in/ambala",
+   "lat": 30.38,
+   "lng": 76.78,
+   "population": 195153
+  },
+  {
+   "id": "in/ambattur",
+   "lat": 13.1143,
+   "lng": 80.1548,
+   "population": 466205
+  },
+  {
+   "id": "in/barddhaman",
+   "lat": 23.23333,
+   "lng": 87.86667,
+   "population": 301725
+  },
+  {
+   "id": "in/bharuch",
+   "lat": 21.712,
+   "lng": 72.993,
+   "population": 169007
+  },
+  {
+   "id": "in/bhilai",
+   "lat": 21.21,
+   "lng": 81.38,
+   "population": 627734
+  },
+  {
+   "id": "in/dinapur-nizamat",
+   "lat": 25.6225,
+   "lng": 85.04167,
+   "population": 182429
+  },
+  {
+   "id": "in/durgapur",
+   "lat": 23.55,
+   "lng": 87.31667,
+   "population": 518872
+  },
+  {
+   "id": "in/gandhinagar",
+   "lat": 23.223,
+   "lng": 72.65,
+   "population": 292797
+  },
+  {
+   "id": "in/greater-noida",
+   "lat": 28.47,
+   "lng": 77.51,
+   "population": 293908
+  },
+  {
+   "id": "in/hyderabad",
+   "lat": 17.36167,
+   "lng": 78.47472,
+   "population": 6993262
+  },
+  {
+   "id": "in/indore",
+   "lat": 22.71861,
+   "lng": 75.855,
+   "population": 1994397
+  },
+  {
+   "id": "in/jabalpur",
+   "lat": 23.16667,
+   "lng": 79.93333,
+   "population": 1081677
+  },
+  {
+   "id": "in/karaikkudi",
+   "lat": 10.0735,
+   "lng": 78.7732,
+   "population": 181851
+  },
+  {
+   "id": "in/kukatpally",
+   "lat": 17.48649,
+   "lng": 78.39939,
+   "population": 341709
+  },
+  {
+   "id": "in/mangaluru",
+   "lat": 12.8717,
+   "lng": 74.8425,
+   "population": 499487
+  },
+  {
+   "id": "in/mysuru",
+   "lat": 12.30861,
+   "lng": 76.65306,
+   "population": 920550
+  },
+  {
+   "id": "in/raebareli",
+   "lat": 26.22361,
+   "lng": 81.24028,
+   "population": 186433
+  },
+  {
+   "id": "in/ranchi",
+   "lat": 23.36,
+   "lng": 85.33,
+   "population": 1120374
+  },
+  {
+   "id": "in/secunderabad",
+   "lat": 17.4399,
+   "lng": 78.4983,
+   "population": 204182
+  },
+  {
+   "id": "in/thoothukudi",
+   "lat": 8.80556,
+   "lng": 78.145,
+   "population": 410760
+  },
+  {
+   "id": "in/tiruppur",
+   "lat": 11.1085,
+   "lng": 77.3411,
+   "population": 963173
+  },
+  {
+   "id": "in/udaipur",
+   "lat": 24.58,
+   "lng": 73.68,
+   "population": 451100
+  },
+  {
+   "id": "in/vapi",
+   "lat": 20.372,
+   "lng": 72.917,
+   "population": 163630
+  },
+  {
+   "id": "iq/as-samawah",
+   "lat": 31.31667,
+   "lng": 45.28333,
+   "population": 152890
+  },
+  {
+   "id": "iq/baqubah",
+   "lat": 33.75,
+   "lng": 44.63333,
+   "population": 152550
+  },
+  {
+   "id": "iq/basrah",
+   "lat": 30.515,
+   "lng": 47.81,
+   "population": 1326564
+  },
+  {
+   "id": "iq/mosul",
+   "lat": 36.34167,
+   "lng": 43.12917,
+   "population": 1683000
+  },
+  {
+   "id": "it/rome",
+   "lat": 41.89333,
+   "lng": 12.48278,
+   "population": 2318895
+  },
+  {
+   "id": "jp/ageo",
+   "lat": 35.97739,
+   "lng": 139.59319,
+   "population": 226940
+  },
+  {
+   "id": "jp/fukuoka",
+   "lat": 33.59,
+   "lng": 130.40167,
+   "population": 1612392
+  },
+  {
+   "id": "jp/higashihiroshima",
+   "lat": 34.42639,
+   "lng": 132.74333,
+   "population": 196608
+  },
+  {
+   "id": "jp/hiroshima",
+   "lat": 34.39139,
+   "lng": 132.45194,
+   "population": 1200754
+  },
+  {
+   "id": "jp/iwata",
+   "lat": 34.71789,
+   "lng": 137.85153,
+   "population": 166672
+  },
+  {
+   "id": "jp/kagoshima",
+   "lat": 31.59694,
+   "lng": 130.55722,
+   "population": 595049
+  },
+  {
+   "id": "jp/kanazawa",
+   "lat": 36.56106,
+   "lng": 136.65642,
+   "population": 466029
+  },
+  {
+   "id": "jp/kariya",
+   "lat": 34.98928,
+   "lng": 137.00214,
+   "population": 153834
+  },
+  {
+   "id": "jp/kawasaki",
+   "lat": 35.51667,
+   "lng": 139.7,
+   "population": 1538262
+  },
+  {
+   "id": "jp/kitakyushu",
+   "lat": 33.88333,
+   "lng": 130.88333,
+   "population": 940978
+  },
+  {
+   "id": "jp/kumamoto",
+   "lat": 32.80306,
+   "lng": 130.70778,
+   "population": 738907
+  },
+  {
+   "id": "jp/kure",
+   "lat": 34.24917,
+   "lng": 132.56583,
+   "population": 214592
+  },
+  {
+   "id": "jp/kushiro",
+   "lat": 42.985,
+   "lng": 144.38167,
+   "population": 167875
+  },
+  {
+   "id": "jp/maebashi",
+   "lat": 36.3895,
+   "lng": 139.06342,
+   "population": 332149
+  },
+  {
+   "id": "jp/matsue",
+   "lat": 35.46806,
+   "lng": 133.04861,
+   "population": 203616
+  },
+  {
+   "id": "jp/mito",
+   "lat": 36.36583,
+   "lng": 140.47125,
+   "population": 270685
+  },
+  {
+   "id": "jp/nishinomiya",
+   "lat": 34.7376,
+   "lng": 135.34156,
+   "population": 485587
+  },
+  {
+   "id": "jp/ota-2",
+   "lat": 36.29114,
+   "lng": 139.37539,
+   "population": 224358
+  },
+  {
+   "id": "jp/saga",
+   "lat": 33.26361,
+   "lng": 130.30083,
+   "population": 233301
+  },
+  {
+   "id": "jp/sagamihara",
+   "lat": 35.56667,
+   "lng": 139.36667,
+   "population": 720780
+  },
+  {
+   "id": "jp/saitama",
+   "lat": 35.86139,
+   "lng": 139.64556,
+   "population": 1324854
+  },
+  {
+   "id": "jp/tokushima",
+   "lat": 34.06667,
+   "lng": 134.55,
+   "population": 267345
+  },
+  {
+   "id": "jp/ube",
+   "lat": 33.95167,
+   "lng": 131.24667,
+   "population": 173733
+  },
+  {
+   "id": "jp/ueda",
+   "lat": 36.40189,
+   "lng": 138.24908,
+   "population": 157480
+  },
+  {
+   "id": "jp/yachiyo",
+   "lat": 35.72242,
+   "lng": 140.09989,
+   "population": 199498
+  },
+  {
+   "id": "jp/yamagata",
+   "lat": 38.25542,
+   "lng": 140.33961,
+   "population": 248772
+  },
+  {
+   "id": "ke/nakuru",
+   "lat": -0.3,
+   "lng": 36.06667,
+   "population": 570674
+  },
+  {
+   "id": "kr/ansan-si",
+   "lat": 37.31667,
+   "lng": 126.83333,
+   "population": 623256
+  },
+  {
+   "id": "kr/gangneung",
+   "lat": 37.75278,
+   "lng": 128.89167,
+   "population": 208161
+  },
+  {
+   "id": "kr/goyang-si",
+   "lat": 37.65,
+   "lng": 126.8,
+   "population": 1061752
+  },
+  {
+   "id": "kz/almaty",
+   "lat": 43.23333,
+   "lng": 76.95,
+   "population": 1977011
+  },
+  {
+   "id": "kz/astana",
+   "lat": 51.13333,
+   "lng": 71.43333,
+   "population": 1544142
+  },
+  {
+   "id": "lr/monrovia",
+   "lat": 6.31333,
+   "lng": -10.80139,
+   "population": 1542549
+  },
+  {
+   "id": "ma/mohammedia",
+   "lat": 33.70611,
+   "lng": -7.38639,
+   "population": 227799
+  },
+  {
+   "id": "ma/tangier",
+   "lat": 35.77667,
+   "lng": -5.80389,
+   "population": 1035141
+  },
+  {
+   "id": "md/chisinau",
+   "lat": 47.02278,
+   "lng": 28.83528,
+   "population": 635994
+  },
+  {
+   "id": "mg/antananarivo",
+   "lat": -18.91,
+   "lng": 47.525,
+   "population": 1349501
+  },
+  {
+   "id": "ml/bamako",
+   "lat": 12.63917,
+   "lng": -8.00278,
+   "population": 4227569
+  },
+  {
+   "id": "mn/ulan-bator",
+   "lat": 47.92194,
+   "lng": 106.91528,
+   "population": 844818
+  },
+  {
+   "id": "mx/acapulco-de-juarez",
+   "lat": 16.86361,
+   "lng": -99.8825,
+   "population": 658609
+  },
+  {
+   "id": "mx/ciudad-juarez",
+   "lat": 31.745,
+   "lng": -106.485,
+   "population": 1512450
+  },
+  {
+   "id": "mx/cordoba",
+   "lat": 18.89417,
+   "lng": -96.93472,
+   "population": 204721
+  },
+  {
+   "id": "mx/ensenada",
+   "lat": 31.85778,
+   "lng": -116.60583,
+   "population": 443807
+  },
+  {
+   "id": "mx/saltillo",
+   "lat": 25.42306,
+   "lng": -100.99194,
+   "population": 709671
+  },
+  {
+   "id": "mx/tampico",
+   "lat": 22.25528,
+   "lng": -97.86861,
+   "population": 309003
+  },
+  {
+   "id": "mx/tijuana",
+   "lat": 32.525,
+   "lng": -117.03333,
+   "population": 1922523
+  },
+  {
+   "id": "my/bintulu",
+   "lat": 3.17333,
+   "lng": 113.04333,
+   "population": 151617
+  },
+  {
+   "id": "my/iskandar-puteri",
+   "lat": 1.42222,
+   "lng": 103.65,
+   "population": 575977
+  },
+  {
+   "id": "my/kuala-lumpur",
+   "lat": 3.14778,
+   "lng": 101.69528,
+   "population": 1453975
+  },
+  {
+   "id": "my/kuching",
+   "lat": 1.5575,
+   "lng": 110.34389,
+   "population": 402738
+  },
+  {
+   "id": "my/puchong",
+   "lat": 3.03556,
+   "lng": 101.61722,
+   "population": 375181
+  },
+  {
+   "id": "mz/beira",
+   "lat": -19.83333,
+   "lng": 34.85,
+   "population": 687764
+  },
+  {
+   "id": "mz/pemba",
+   "lat": -12.96667,
+   "lng": 40.55,
+   "population": 232932
+  },
+  {
+   "id": "ng/abuja",
+   "lat": 9.06667,
+   "lng": 7.48333,
+   "population": 2690000
+  },
+  {
+   "id": "ng/ibadan",
+   "lat": 7.39639,
+   "lng": 3.91667,
+   "population": 3649000
+  },
+  {
+   "id": "ng/port-harcourt",
+   "lat": 4.82417,
+   "lng": 7.03361,
+   "population": 2120000
+  },
+  {
+   "id": "ng/uyo",
+   "lat": 5.03333,
+   "lng": 7.9275,
+   "population": 436606
+  },
+  {
+   "id": "np/pokhara",
+   "lat": 28.20833,
+   "lng": 83.98889,
+   "population": 600051
+  },
+  {
+   "id": "pe/chiclayo",
+   "lat": -6.77167,
+   "lng": -79.83833,
+   "population": 609400
+  },
+  {
+   "id": "pe/cusco",
+   "lat": -13.5169,
+   "lng": -71.9786,
+   "population": 428450
+  },
+  {
+   "id": "pe/piura",
+   "lat": -5.2,
+   "lng": -80.63333,
+   "population": 630000
+  },
+  {
+   "id": "ph/bacoor",
+   "lat": 14.46242,
+   "lng": 120.96445,
+   "population": 356974
+  },
+  {
+   "id": "ph/makati-city",
+   "lat": 14.5567,
+   "lng": 121.0214,
+   "population": 510383
+  },
+  {
+   "id": "ph/taguig",
+   "lat": 14.52,
+   "lng": 121.05,
+   "population": 1308085
+  },
+  {
+   "id": "pk/hyderabad",
+   "lat": 25.37917,
+   "lng": 68.36833,
+   "population": 1921275
+  },
+  {
+   "id": "pk/quetta",
+   "lat": 30.1958,
+   "lng": 67.0172,
+   "population": 1565546
+  },
+  {
+   "id": "pl/mokotow",
+   "lat": 52.2,
+   "lng": 21.01694,
+   "population": 217683
+  },
+  {
+   "id": "py/ciudad-del-este",
+   "lat": -25.51667,
+   "lng": -54.61667,
+   "population": 301815
+  },
+  {
+   "id": "ru/abakan",
+   "lat": 53.71944,
+   "lng": 91.43972,
+   "population": 184168
+  },
+  {
+   "id": "ru/angarsk",
+   "lat": 52.55,
+   "lng": 103.9,
+   "population": 243158
+  },
+  {
+   "id": "ru/balakovo",
+   "lat": 52.03333,
+   "lng": 47.78333,
+   "population": 199572
+  },
+  {
+   "id": "ru/barnaul",
+   "lat": 53.34861,
+   "lng": 83.77639,
+   "population": 632372
+  },
+  {
+   "id": "ru/bryansk",
+   "lat": 53.2425,
+   "lng": 34.36667,
+   "population": 427236
+  },
+  {
+   "id": "ru/chelyabinsk",
+   "lat": 55.15472,
+   "lng": 61.37583,
+   "population": 1202371
+  },
+  {
+   "id": "ru/engels",
+   "lat": 51.50167,
+   "lng": 46.12222,
+   "population": 196011
+  },
+  {
+   "id": "ru/irkutsk",
+   "lat": 52.2892,
+   "lng": 104.28,
+   "population": 623869
+  },
+  {
+   "id": "ru/khabarovsk",
+   "lat": 48.48333,
+   "lng": 135.08333,
+   "population": 618150
+  },
+  {
+   "id": "ru/khimki",
+   "lat": 55.88917,
+   "lng": 37.445,
+   "population": 239967
+  },
+  {
+   "id": "ru/krasnodar",
+   "lat": 45.03333,
+   "lng": 38.96667,
+   "population": 899541
+  },
+  {
+   "id": "ru/krasnoyarsk",
+   "lat": 56.00889,
+   "lng": 92.87194,
+   "population": 1090811
+  },
+  {
+   "id": "ru/nalchik",
+   "lat": 43.48333,
+   "lng": 43.61667,
+   "population": 239300
+  },
+  {
+   "id": "ru/ryazan",
+   "lat": 54.63,
+   "lng": 39.7425,
+   "population": 538962
+  },
+  {
+   "id": "ru/salavat",
+   "lat": 53.36667,
+   "lng": 55.93333,
+   "population": 159893
+  },
+  {
+   "id": "ru/saratov",
+   "lat": 51.53,
+   "lng": 46.035,
+   "population": 844858
+  },
+  {
+   "id": "ru/taganrog",
+   "lat": 47.21667,
+   "lng": 38.91667,
+   "population": 279056
+  },
+  {
+   "id": "ru/tambov",
+   "lat": 52.72306,
+   "lng": 41.45389,
+   "population": 293661
+  },
+  {
+   "id": "ru/tolyatti",
+   "lat": 53.50889,
+   "lng": 49.42222,
+   "population": 702879
+  },
+  {
+   "id": "ru/tomsk",
+   "lat": 56.5,
+   "lng": 84.96667,
+   "population": 574002
+  },
+  {
+   "id": "ru/ufa",
+   "lat": 54.72611,
+   "lng": 55.9475,
+   "population": 1120547
+  },
+  {
+   "id": "ru/vladivostok",
+   "lat": 43.115,
+   "lng": 131.8853,
+   "population": 604901
+  },
+  {
+   "id": "ru/volgograd",
+   "lat": 48.70861,
+   "lng": 44.51472,
+   "population": 1013533
+  },
+  {
+   "id": "sa/al-jubayl",
+   "lat": 27,
+   "lng": 49.65444,
+   "population": 237274
+  },
+  {
+   "id": "sg/ang-mo-kio-new-town",
+   "lat": 1.37,
+   "lng": 103.84556,
+   "population": 159340
+  },
+  {
+   "id": "sn/saint-louis",
+   "lat": 16.03333,
+   "lng": -16.5,
+   "population": 254171
+  },
+  {
+   "id": "sy/homs",
+   "lat": 34.73083,
+   "lng": 36.70944,
+   "population": 775404
+  },
+  {
+   "id": "th/khlong-sam-wa",
+   "lat": 13.85972,
+   "lng": 100.70417,
+   "population": 169489
+  },
+  {
+   "id": "tn/tunis",
+   "lat": 36.80639,
+   "lng": 10.18167,
+   "population": 693210
+  },
+  {
+   "id": "tr/antalya",
+   "lat": 36.88694,
+   "lng": 30.70333,
+   "population": 1335002
+  },
+  {
+   "id": "tr/beylikduezue",
+   "lat": 41.00111,
+   "lng": 28.64194,
+   "population": 415290
+  },
+  {
+   "id": "tr/bornova",
+   "lat": 38.46972,
+   "lng": 27.22111,
+   "population": 452479
+  },
+  {
+   "id": "tr/maltepe",
+   "lat": 40.92472,
+   "lng": 29.13111,
+   "population": 427040
+  },
+  {
+   "id": "tr/mersin",
+   "lat": 36.79444,
+   "lng": 34.62722,
+   "population": 537842
+  },
+  {
+   "id": "tw/bade",
+   "lat": 24.95762,
+   "lng": 121.29878,
+   "population": 209148
+  },
+  {
+   "id": "tw/new-taipei-city",
+   "lat": 25.0125,
+   "lng": 121.465,
+   "population": 4004367
+  },
+  {
+   "id": "tz/dar-es-salaam",
+   "lat": -6.81611,
+   "lng": 39.28028,
+   "population": 5383728
+  },
+  {
+   "id": "ua/chernihiv",
+   "lat": 51.49389,
+   "lng": 31.29472,
+   "population": 282747
+  },
+  {
+   "id": "ua/kharkiv",
+   "lat": 49.9925,
+   "lng": 36.23111,
+   "population": 1421125
+  },
+  {
+   "id": "ug/mbarara",
+   "lat": -0.61333,
+   "lng": 30.65833,
+   "population": 221300
+  },
+  {
+   "id": "us/amarillo",
+   "lat": 35.19917,
+   "lng": -101.84528,
+   "population": 198645
+  },
+  {
+   "id": "us/chicago",
+   "lat": 41.88194,
+   "lng": -87.62778,
+   "population": 2664452
+  },
+  {
+   "id": "us/cincinnati",
+   "lat": 39.1,
+   "lng": -84.5125,
+   "population": 311097
+  },
+  {
+   "id": "us/fort-wayne",
+   "lat": 41.08056,
+   "lng": -85.13917,
+   "population": 260326
+  },
+  {
+   "id": "us/fort-worth",
+   "lat": 32.75639,
+   "lng": -97.3325,
+   "population": 1008106
+  },
+  {
+   "id": "us/garden-grove",
+   "lat": 33.77889,
+   "lng": -117.96028,
+   "population": 175393
+  },
+  {
+   "id": "us/hialeah",
+   "lat": 25.87722,
+   "lng": -80.31389,
+   "population": 237069
+  },
+  {
+   "id": "us/scottsdale",
+   "lat": 33.49306,
+   "lng": -111.92611,
+   "population": 236839
+  },
+  {
+   "id": "us/sunrise-manor",
+   "lat": 36.17556,
+   "lng": -115.05972,
+   "population": 189372
+  },
+  {
+   "id": "us/toledo",
+   "lat": 41.6528,
+   "lng": -83.5378,
+   "population": 265638
+  },
+  {
+   "id": "us/tucson",
+   "lat": 32.22194,
+   "lng": -110.97139,
+   "population": 542629
+  },
+  {
+   "id": "uz/tashkent",
+   "lat": 41.31111,
+   "lng": 69.27972,
+   "population": 1978028
+  },
+  {
+   "id": "ve/barquisimeto",
+   "lat": 10.06361,
+   "lng": -69.33472,
+   "population": 1240714
+  },
+  {
+   "id": "ve/ciudad-guayana",
+   "lat": 8.36667,
+   "lng": -62.65,
+   "population": 978202
+  },
+  {
+   "id": "ve/coro",
+   "lat": 11.417,
+   "lng": -69.67,
+   "population": 246657
+  },
+  {
+   "id": "ve/merida",
+   "lat": 8.6,
+   "lng": -71.15,
+   "population": 300000
+  },
+  {
+   "id": "ve/petare",
+   "lat": 10.48333,
+   "lng": -66.81667,
+   "population": 364684
+  },
+  {
+   "id": "ve/san-cristobal",
+   "lat": 7.77111,
+   "lng": -72.22611,
+   "population": 289852
+  },
+  {
+   "id": "ve/valencia",
+   "lat": 10.18333,
+   "lng": -68,
+   "population": 1619470
+  },
+  {
+   "id": "vn/ho-chi-minh-city",
+   "lat": 10.77556,
+   "lng": 106.70194,
+   "population": 14002598
+  },
+  {
+   "id": "vn/phu-my",
+   "lat": 10.59056,
+   "lng": 107.04806,
+   "population": 287055
+  },
+  {
+   "id": "vn/viet-yen",
+   "lat": 21.27278,
+   "lng": 106.10056,
+   "population": 205900
+  },
+  {
+   "id": "za/richards-bay",
+   "lat": -28.76944,
+   "lng": 32.05944,
+   "population": 252968
+  },
+  {
+   "id": "za/vanderbijlpark",
+   "lat": -26.69917,
+   "lng": 27.83556,
+   "population": 246754
   }
  ],
- "share": [
-  "ae/abu-dhabi",
-  "ae/sharjah",
-  "ao/benfica",
-  "ao/benguela",
-  "ao/calumbo",
-  "ao/cazenga",
-  "ao/dundo",
-  "ao/golfe",
-  "ao/hoji-ya-henda",
-  "ao/kikolo",
-  "ao/kilamba",
-  "ao/kima-kieza",
-  "ao/luanda",
-  "ao/maianga",
-  "ao/mulenvos",
-  "ao/nova-vida",
-  "ao/panguila",
-  "ao/rangel",
-  "ao/samba",
-  "ao/sambizanga",
-  "ao/talatona",
-  "ao/viana",
-  "ao/vila-flor",
-  "ao/zango",
-  "ar/avellaneda",
-  "ar/corrientes",
-  "ar/jose-c-paz",
-  "ar/laferrere",
-  "ar/merlo",
-  "ar/quilmes",
-  "az/sumgayit",
-  "bd/bhatara",
-  "bd/brahmanbaria",
-  "bd/gazipur",
-  "bd/kafrul",
-  "bd/motijheel",
-  "bd/narayanganj",
-  "bd/natore",
-  "bd/savar",
-  "bd/shibganj",
-  "bd/tungi",
-  "bj/abomey-calavi",
-  "bj/cotonou",
-  "bo/cochabamba",
-  "br/aguas-lindas-de-goias",
-  "br/americana",
-  "br/aracaju",
-  "br/barueri",
-  "br/belem",
-  "br/belford-roxo",
-  "br/betim",
-  "br/braganca-paulista",
-  "br/canoas",
-  "br/carapicuiba",
-  "br/cariacica",
-  "br/caucaia",
-  "br/ceilandia",
-  "br/contagem",
-  "br/cotia",
-  "br/cuiaba",
-  "br/diadema",
-  "br/duque-de-caxias",
-  "br/embu-das-artes",
-  "br/florianopolis",
-  "br/foz-do-iguacu",
-  "br/gravatai",
-  "br/guarulhos",
-  "br/hortolandia",
-  "br/indaiatuba",
-  "br/itaborai",
-  "br/itapevi",
-  "br/itaquaquecetuba",
-  "br/jaboatao-dos-guararapes",
-  "br/jardim-presidente-dutra",
-  "br/jundiai",
-  "br/mage",
-  "br/maua",
-  "br/mogi-das-cruzes",
-  "br/natal",
-  "br/niteroi",
-  "br/nova-iguacu",
-  "br/novo-hamburgo",
-  "br/olinda",
-  "br/osasco",
-  "br/paulista",
-  "br/petrolina",
-  "br/praia-grande",
-  "br/santo-andre",
-  "br/santos",
-  "br/sao-bernardo-do-campo",
-  "br/sao-joao-de-meriti",
-  "br/sao-jose",
-  "br/sao-jose-de-ribamar",
-  "br/sao-jose-dos-campos",
-  "br/serra",
-  "br/sumare",
-  "br/suzano",
-  "br/taboao-da-serra",
-  "br/taubate",
-  "br/teresina",
-  "br/viamao",
-  "br/vila-velha",
-  "br/volta-redonda",
-  "ca/brampton",
-  "ca/etobicoke",
-  "ca/gatineau",
-  "ca/hamilton",
-  "ca/markham",
-  "ca/mississauga",
-  "ca/nepean",
-  "ca/oakville",
-  "ca/surrey",
-  "ca/vaughan",
-  "cd/masina",
-  "cf/bangui",
-  "cg/brazzaville",
-  "ci/abobo",
-  "ci/koumassi",
-  "cl/concepcion",
-  "cl/coquimbo",
-  "cl/maipu",
-  "cl/penalolen",
-  "cl/puente-alto",
-  "cl/san-bernardo",
-  "cl/vina-del-mar",
-  "cn/anbu",
-  "cn/anda",
-  "cn/anshan",
-  "cn/banan",
-  "cn/bao-an",
-  "cn/baoshan",
-  "cn/changning",
-  "cn/changshu",
-  "cn/changzheng",
-  "cn/changzhou",
-  "cn/chaozhou",
-  "cn/chongqing",
-  "cn/cixi",
-  "cn/dachang",
-  "cn/dalian",
-  "cn/dandong",
-  "cn/daqing",
-  "cn/dongguan",
-  "cn/dongsheng",
-  "cn/ezhou",
-  "cn/fengxiang",
-  "cn/foshan",
-  "cn/gongheyong",
-  "cn/gucun",
-  "cn/haikou",
-  "cn/heihe",
-  "cn/hongkou",
-  "cn/huanggang",
-  "cn/huangpu",
-  "cn/huangshi",
-  "cn/jiading",
-  "cn/jiangyin",
-  "cn/jining",
-  "cn/jining-2",
-  "cn/jinjiang",
-  "cn/jinshan",
-  "cn/jinzhong",
-  "cn/kunshan",
-  "cn/lhasa",
-  "cn/maoming",
-  "cn/mianyang",
-  "cn/minhang",
-  "cn/nanchong",
-  "cn/nanqiao",
-  "cn/nantong",
-  "cn/neijiang",
-  "cn/panjin",
-  "cn/pengpu",
-  "cn/pudong",
-  "cn/puning",
-  "cn/putuo",
-  "cn/puyang",
-  "cn/qibao",
-  "cn/qingpu",
-  "cn/rui-an",
-  "cn/shangyu",
-  "cn/shantou",
-  "cn/shenyang",
-  "cn/shijiazhuang",
-  "cn/songjiang",
-  "cn/suzhou",
-  "cn/taicang",
-  "cn/tantou",
-  "cn/tanzhou",
-  "cn/tongchuan",
-  "cn/tongchuanshi",
-  "cn/tongshan",
-  "cn/ueruemqi",
-  "cn/wanzhou",
-  "cn/weifang",
-  "cn/xi-an",
-  "cn/xuhui",
-  "cn/xuzhou",
-  "cn/yangpu",
-  "cn/yangzhou",
-  "cn/yulin",
-  "cn/zhongshan",
-  "cn/zhu-cheng-city",
-  "cn/zhuhai",
-  "cn/zhuzhou",
-  "cn/zoucheng",
-  "co/barranquilla",
-  "co/bucaramanga",
-  "co/floridablanca",
-  "co/itaguei",
-  "co/pereira",
-  "cu/arroyo-naranjo",
-  "cu/fontanar",
-  "de/bochum",
-  "de/duisburg",
-  "de/essen",
-  "de/gelsenkirchen",
-  "de/mannheim",
-  "de/oberhausen",
-  "de/wuppertal",
-  "dj/balbala",
-  "do/santo-domingo-este",
-  "do/santo-domingo-oeste",
-  "dz/bordj-bou-arreridj",
-  "ec/guayaquil",
-  "eg/al-khusus",
-  "eg/al-mansurah",
-  "eg/giza",
-  "eg/halwan",
-  "eg/port-said",
-  "eg/rosetta",
-  "eg/shibin-al-kawm",
-  "eg/shubra-al-khaymah",
-  "eg/sohag",
-  "eg/zagazig",
-  "es/fuenlabrada",
-  "es/getafe",
-  "es/leganes",
-  "es/mostoles",
-  "es/sabadell",
-  "es/santa-cruz-de-tenerife",
-  "gb/barking",
-  "gb/dudley",
-  "gb/st-helens",
-  "gb/sutton",
-  "gb/wigan",
-  "gb/wolverhampton",
-  "gh/ashaiman",
-  "gh/takoradi",
-  "gn/camayenne",
-  "gn/conakry",
-  "gn/dubreka",
-  "gt/mixco",
-  "gt/villa-nueva",
-  "hk/aberdeen",
-  "hk/fanling",
-  "hk/kowloon-city",
-  "hk/kwai-chung",
-  "hk/ma-on-shan",
-  "hk/sha-tin",
-  "hk/sham-shui-po",
-  "hk/tai-po",
-  "hk/tin-shui-wai",
-  "hk/tseung-kwan-o",
-  "hk/tsing-yi-town",
-  "hk/tsuen-wan",
-  "hk/tuen-mun",
-  "hk/victoria",
-  "hk/wong-tai-sin",
-  "hk/yuen-long",
-  "hk/yuen-long-san-hui",
-  "hn/la-ceiba",
-  "ht/carrefour",
-  "ht/cite-soleil",
-  "ht/delmas",
-  "ht/petionville",
-  "ht/port-au-prince",
-  "ht/saint-marc",
-  "id/bandung",
-  "id/banjar",
-  "id/batu",
-  "id/bekasi",
-  "id/binjai",
-  "id/bogor",
-  "id/ciampea",
-  "id/cibinong",
-  "id/cileungsir",
-  "id/cimahi",
-  "id/ciputat",
-  "id/cirebon",
-  "id/citeureup",
-  "id/curug",
-  "id/depok",
-  "id/karawang",
-  "id/lembang",
-  "id/malang",
-  "id/medan",
-  "id/pamulang",
-  "id/pasarkemis",
-  "id/percut",
-  "id/salatiga",
-  "id/samarinda",
-  "id/semarang",
-  "id/serang",
-  "id/south-tangerang",
-  "id/tangerang",
-  "id/teluknaga",
-  "il/bnei-brak",
-  "il/holon",
-  "il/petah-tiqva",
-  "il/rishon-letsiyyon",
-  "in/agartala",
-  "in/ambarnath",
-  "in/ambattur",
-  "in/asansol",
-  "in/avadi",
-  "in/badlapur",
-  "in/bali",
-  "in/barasat",
-  "in/bhalswa-jahangirpur",
-  "in/bhatpara",
-  "in/bhayandar",
-  "in/bhilai",
-  "in/bhiwandi",
-  "in/bilimora",
-  "in/bokaro",
-  "in/chandannagar",
-  "in/chandigarh",
-  "in/dalupura",
-  "in/deoli",
-  "in/dinapur-nizamat",
-  "in/dombivali",
-  "in/erode",
-  "in/faridabad",
-  "in/gadag",
-  "in/ghaziabad",
-  "in/gundupalaiyam",
-  "in/gyanpur",
-  "in/hapur",
-  "in/hashtsal",
-  "in/howrah",
-  "in/jamshedpur",
-  "in/kalyan",
-  "in/kamarhati",
-  "in/kanayannur",
-  "in/kanpur",
-  "in/kharagpur",
-  "in/kirari-sulemannagar",
-  "in/kukatpally",
-  "in/lal-bahadur-nagar",
-  "in/loni",
-  "in/maheshtala",
-  "in/mango",
-  "in/meerut",
-  "in/nadiad",
-  "in/naihati",
-  "in/najafgarh",
-  "in/nangloi-jat",
-  "in/narela",
-  "in/noida",
-  "in/pallavaram",
-  "in/panchkula",
-  "in/panihati",
-  "in/patna",
-  "in/pimpri",
-  "in/quthbullapur",
-  "in/ramgundam",
-  "in/rasapudipalem",
-  "in/rourkela",
-  "in/sangli",
-  "in/secunderabad",
-  "in/shivamogga",
-  "in/shrirampur",
-  "in/shyamnagar",
-  "in/sultan-pur-majra",
-  "in/thane",
-  "in/ulhasnagar",
-  "in/virar",
-  "in/visakhapatnam",
-  "iq/basrah",
-  "iq/dihok",
-  "iq/simele",
-  "ir/babol",
-  "ir/eslamshahr",
-  "ir/golestan",
-  "ir/isfahan",
-  "ir/karaj",
-  "ir/kashan",
-  "ir/khomeyni-shahr",
-  "ir/khorramshahr",
-  "ir/najafabad",
-  "ir/nasimshahr",
-  "ir/pakdasht",
-  "ir/qarchak",
-  "ir/qods",
-  "ir/sari",
-  "ir/shahriar",
-  "jo/irbid",
-  "jo/khuraybat-as-suq",
-  "jo/russeifa",
-  "jo/wadi-as-sir",
-  "jo/zarqa",
-  "jp/ageo",
-  "jp/aihara",
-  "jp/akashi",
-  "jp/amagasaki",
-  "jp/anjo",
-  "jp/atsugi",
-  "jp/chiba",
-  "jp/chigasaki",
-  "jp/chofu",
-  "jp/fuchu",
-  "jp/fujisawa",
-  "jp/gifu",
-  "jp/hachioji",
-  "jp/hamamatsu",
-  "jp/higashimurayama",
-  "jp/higashiosaka",
-  "jp/himeji",
-  "jp/hino",
-  "jp/hirakata",
-  "jp/hiratsuka",
-  "jp/hitachi-naka",
-  "jp/ibaraki",
-  "jp/ichinomiya",
-  "jp/itami",
-  "jp/kashiwa",
-  "jp/kasukabe",
-  "jp/katsushika",
-  "jp/kawagoe",
-  "jp/kawaguchi",
-  "jp/kawasaki",
-  "jp/kishiwada",
-  "jp/kita",
-  "jp/kitakyushu",
-  "jp/kodaira",
-  "jp/koshigaya",
-  "jp/koto",
-  "jp/kukichuo",
-  "jp/machida",
-  "jp/maebashi",
-  "jp/matsudo",
-  "jp/minato",
-  "jp/minato-city",
-  "jp/mito",
-  "jp/nagareyama",
-  "jp/nagoya",
-  "jp/nakano",
-  "jp/narashino",
-  "jp/niiza",
-  "jp/nishi-tokyo-shi",
-  "jp/nishinomiya",
-  "jp/nishio",
-  "jp/okazaki",
-  "jp/ota-2",
-  "jp/oyama",
-  "jp/sagamihara",
-  "jp/saitama",
-  "jp/sakai",
-  "jp/sayama",
-  "jp/soka",
-  "jp/suita",
-  "jp/tachikawa",
-  "jp/takarazuka",
-  "jp/takasaki",
-  "jp/takatsuki",
-  "jp/tokorozawa",
-  "jp/toyohashi",
-  "jp/toyonaka",
-  "jp/toyota",
-  "jp/tsu",
-  "jp/yachiyo",
-  "jp/yamato",
-  "jp/yokkaichi",
-  "jp/yokosuka",
-  "ke/karuri",
-  "ke/kikuyu",
-  "ke/matuga",
-  "ke/mombasa",
-  "ke/ruiru",
-  "ke/thika",
-  "kp/man-gyongdae-ri",
-  "kr/ansan-si",
-  "kr/anyang-si",
-  "kr/bucheon-si",
-  "kr/changwon",
-  "kr/cheongju-si",
-  "kr/daegu",
-  "kr/goyang-si",
-  "kr/gumi",
-  "kr/gwangju",
-  "kr/gwangmyeong",
-  "kr/hanam",
-  "kr/hwaseong-si",
-  "kr/iksan",
-  "kr/incheon",
-  "kr/kimhae",
-  "kr/paju",
-  "kr/pyeongtaek",
-  "kr/seongnam-si",
-  "kr/suncheon",
-  "kr/suwon",
-  "kr/uijeongbu-si",
-  "kr/yangsan",
-  "lk/dehiwala-mount-lavinia",
-  "lk/maharagama",
-  "ly/az-zawiyah",
-  "ly/tripoli",
-  "ma/agadir",
-  "ma/sale",
-  "ma/temara",
-  "mm/hlaingthaya",
-  "mm/mandalay",
-  "mm/yawnghwe",
-  "mx/azcapotzalco",
-  "mx/benito-juarez",
-  "mx/buenavista",
-  "mx/chalco-de-diaz-covarrubias",
-  "mx/ciudad-apodaca",
-  "mx/ciudad-general-escobedo",
-  "mx/ciudad-juarez",
-  "mx/ciudad-lopez-mateos",
-  "mx/ciudad-nezahualcoyotl",
-  "mx/coyoacan",
-  "mx/cuauhtemoc",
-  "mx/cuautitlan",
-  "mx/cuautitlan-izcalli",
-  "mx/cuernavaca",
-  "mx/ecatepec-de-morelos",
-  "mx/guadalupe",
-  "mx/gustavo-adolfo-madero",
-  "mx/heroica-matamoros",
-  "mx/ixtapaluca",
-  "mx/iztacalco",
-  "mx/iztapalapa",
-  "mx/magdalena-contreras",
-  "mx/naucalpan-de-juarez",
-  "mx/nuevo-laredo",
-  "mx/ojo-de-agua",
-  "mx/puebla",
-  "mx/san-francisco-coacalco",
-  "mx/san-luis-potosi",
-  "mx/san-nicolas-de-los-garza",
-  "mx/tampico",
-  "mx/tlahuac",
-  "mx/tlalnepantla",
-  "mx/tlalpan",
-  "mx/tlaquepaque",
-  "mx/torreon",
-  "mx/villa-nicolas-romero",
-  "mx/xico",
-  "mx/xochimilco",
-  "mx/zumpango",
-  "my/bandar-seri-alam",
-  "my/bandar-utama",
-  "my/batu-caves",
-  "my/bukit-mertajam",
-  "my/bukit-rahman-putra",
-  "my/ipoh",
-  "my/iskandar-puteri",
-  "my/johor-bahru",
-  "my/kampung-baru-subang",
-  "my/kampung-kangkar-teberau",
-  "my/kampung-larkin-lama",
-  "my/kapar",
-  "my/klang",
-  "my/kota-bharu",
-  "my/kota-damansara",
-  "my/kota-kuala-muda",
-  "my/pasir-gudang",
-  "my/paya-terubong",
-  "my/pelentong",
-  "my/petaling-jaya",
-  "my/puchong",
-  "my/rawang",
-  "my/selayang-baru-utara",
-  "my/setapak",
-  "my/shah-alam",
-  "my/sungai-buloh",
-  "my/taman-petaling",
-  "ng/agege",
-  "ng/ajegunle",
-  "ng/akowonjo",
-  "ng/aliayabiagba",
-  "ng/alimosho",
-  "ng/atani",
-  "ng/ebute-ikorodu",
-  "ng/efon-alaaye",
-  "ng/ikeja",
-  "ng/ilesa",
-  "ng/lekki",
-  "ng/mushin",
-  "ng/obalende",
-  "ng/onitsha",
-  "ng/oshodi",
-  "ng/osogbo",
-  "ng/ota",
-  "ng/surulere",
-  "ng/yola",
-  "ph/angeles-city",
-  "ph/antipolo",
-  "ph/bacolod-city",
-  "ph/bacoor",
-  "ph/bagong-silang",
-  "ph/binan",
-  "ph/budta",
-  "ph/butuan",
-  "ph/cabuyao",
-  "ph/cainta",
-  "ph/calamba",
-  "ph/caloocan",
-  "ph/cebu-city",
-  "ph/commonwealth",
-  "ph/concepcion",
-  "ph/dasmarinas",
-  "ph/guyong",
-  "ph/iligan",
-  "ph/imus",
-  "ph/lapu-lapu-city",
-  "ph/las-pinas",
-  "ph/mabalacat-city",
-  "ph/magugpo-poblacion",
-  "ph/makati-city",
-  "ph/malabon",
-  "ph/malolos",
-  "ph/mandaluyong",
-  "ph/mandaluyong-city",
-  "ph/mansilingan",
-  "ph/marikina-city",
-  "ph/meycauayan",
-  "ph/muntinlupa",
-  "ph/navotas",
-  "ph/paranaque-city",
-  "ph/pasay",
-  "ph/pasig-city",
-  "ph/quezon-city",
-  "ph/san-jose-del-monte",
-  "ph/san-pedro",
-  "ph/santol",
-  "ph/tacloban",
-  "ph/taguig",
-  "ph/tarlac-city",
-  "ph/taytay",
-  "ph/valenzuela",
-  "pk/chak-jhumra",
-  "pk/faisalabad",
-  "pk/gujranwala",
-  "pk/gujrat",
-  "pk/islamabad",
-  "pk/kamoke",
-  "pk/multan",
-  "pk/sukkur",
-  "pk/tando-bago",
-  "pl/bytom",
-  "pl/gliwice",
-  "pl/katowice",
-  "pl/mokotow",
-  "pl/sosnowiec",
-  "ps/gaza",
-  "py/san-lorenzo",
-  "qa/lusail",
-  "rs/novi-beograd",
-  "ru/khimki",
-  "ru/lyubertsy",
-  "ru/saratov",
-  "sa/al-hufuf",
-  "sa/dammam",
-  "sa/madinah",
-  "sd/khartoum",
-  "sd/khartoum-north",
-  "sg/bedok-new-town",
-  "sg/jurong-town",
-  "sg/jurong-west",
-  "sg/punggol",
-  "sg/sengkang-new-town",
-  "sg/ulu-bedok",
-  "sg/woodlands",
-  "sg/yishun-new-town",
-  "sn/guediawaye",
-  "sn/pikine",
-  "sn/thies",
-  "sv/san-salvador",
-  "sv/soyapango",
-  "th/ban-khlong-prawet",
-  "th/bang-khae",
-  "th/bang-khun-thian",
-  "th/chom-thong",
-  "th/khlong-sam-wa",
-  "th/lat-krabang",
-  "th/mueang-nonthaburi",
-  "th/phra-pradaeng",
-  "th/samut-prakan",
-  "tr/ankara",
-  "tr/arnavutkoey",
-  "tr/atasehir",
-  "tr/bagcilar",
-  "tr/bahcelievler",
-  "tr/beylikduezue",
-  "tr/bornova",
-  "tr/esenler",
-  "tr/esenyurt",
-  "tr/izmir",
-  "tr/karabaglar",
-  "tr/karsiyaka",
-  "tr/konak",
-  "tr/kuecuekcekmece",
-  "tr/maltepe",
-  "tr/merkezefendi",
-  "tr/sancaktepe",
-  "tr/sultangazi",
-  "tr/ueskuedar",
-  "tr/zeytinburnu",
-  "tw/banqiao",
-  "tw/chang-hua",
-  "tw/hsinchu",
-  "tw/neihu",
-  "tw/new-taipei-city",
-  "tw/tainan",
-  "tw/taoyuan",
-  "ua/donetsk",
-  "ug/bunamwaya",
-  "ug/kajansi",
-  "ug/kasangati",
-  "ug/kira",
-  "ug/kyengera",
-  "ug/nansana",
-  "us/anaheim",
-  "us/arlington",
-  "us/chandler",
-  "us/chattanooga",
-  "us/fontana",
-  "us/glendale",
-  "us/irving",
-  "us/jersey-city",
-  "us/kansas-city",
-  "us/lancaster",
-  "us/lexington-fayette",
-  "us/mesa",
-  "us/norfolk",
-  "us/north-las-vegas",
-  "us/ontario",
-  "us/paradise",
-  "us/plano",
-  "us/rancho-cucamonga",
-  "us/riverside",
-  "us/santa-ana",
-  "us/tempe",
-  "us/the-bronx",
-  "uz/fergana",
-  "ve/acarigua",
-  "ve/alto-barinas",
-  "ve/barcelona",
-  "ve/baruta",
-  "ve/caracas",
-  "ve/cua",
-  "ve/guarenas",
-  "ve/lander",
-  "ve/santa-teresa-del-tuy",
-  "ve/turmero",
-  "ve/valencia",
-  "vn/ba-dinh",
-  "vn/ba-vi",
-  "vn/bac-giang",
-  "vn/bac-ninh",
-  "vn/bac-tu-liem",
-  "vn/bien-hoa",
-  "vn/cau-giay",
-  "vn/da-nang",
-  "vn/di-an",
-  "vn/gia-lam",
-  "vn/gjong-gja",
-  "vn/hai-ba-trung",
-  "vn/hai-duong",
-  "vn/long-bien",
-  "vn/long-xuyen",
-  "vn/my-tho",
-  "vn/phu-my",
-  "vn/phu-quoc",
-  "vn/quan-ba",
-  "vn/quan-bon",
-  "vn/quan-muoi",
-  "vn/quan-muoi-mot",
-  "vn/quan-sau",
-  "vn/qui-nhon",
-  "vn/thanh-xuan",
-  "vn/thi-tran-gjong-trieu",
-  "vn/thu-dau-mot",
-  "vn/thu-gjuc",
-  "vn/xuan-loc",
-  "za/benoni",
-  "za/boksburg",
-  "za/brakpan",
-  "za/east-london",
-  "za/evaton",
-  "za/roodepoort",
-  "za/soweto",
-  "za/thembisa",
-  "za/vereeniging"
- ],
- "why_share": "Shared places (world-view docs/THIN-CITIES.md, part 2). A place in two cities' files has one row in the site's database, and until 2026-12-21 the city loaded last took it: these cities hold fewer rows than their own file (Ankara 90 of 440, Caracas 93, Luanda 6). Their files are current, so they are not read again, only marked; the site then lists, for each, the places it shares with a neighbour, ranked from its own centre."
+ "share": [],
+ "why_share": "The 798 cities of 2026-12-21 were marked and shared that day; empty since, so they are not imported again.",
+ "why_centres": "Since 2026-12-26 also the 235 cities whose middle moved (world-view docs/CENTRES.md): read round the new one."
 }
