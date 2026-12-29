@@ -56,10 +56,16 @@ HOROSCOPE = re.compile(r"\bhor[oó]scop|\bhoroskop|\boroscop|гороскоп|\b
 # words: "police close an escort service" is news and is kept.
 ADULT_AD = re.compile(r"\bprivate companions?\b|\bcompanion(?:ship)? etiquette\b|\b(?:elite|luxury|high[- ]class|independent) (?:female |male )?(?:escorts?|companions?) (?:in|for|service|agency)\b|\bcall girls? (?:service|number|whatsapp) in\b", re.I)
 
+# Nor a listed company's filing posted as a headline (2026-12-29: four of Shanghai's first twelve rows were "Shanghai Jahwa
+# (600315): plan for 2027"). By its shape alone: a tag in brackets or none, the share's short name in Chinese, its number in
+# brackets, a colon. 437 of that day's 46,772 rows, all from one site (152 of them on Shanghai, 97 on Shenzhen); read by
+# hand, none is a story, and the site's own articles, which have no such shape, are kept.
+FILING = re.compile(r'^(?:[\[【][^\]】]{1,8}[\]】])?\s*(?=[^:：]*[\u4e00-\u9fff])[^\s:：]{2,16}\s?[（(]\s?\d{5,6}(?:\.[A-Z]{2})?\s?[)）]\s?[:：]')
+
 
 def not_news(title):
-    """By its title alone: lottery tips, a horoscope, an escort's advertisement."""
-    return bool(LOTTERY_TIPS.search(title) or HOROSCOPE.search(title) or ADULT_AD.search(title))
+    """By its title alone: lottery tips, a horoscope, an escort's advertisement, a company's filing."""
+    return bool(LOTTERY_TIPS.search(title) or HOROSCOPE.search(title) or ADULT_AD.search(title) or FILING.search(title))
 
 
 def paid(s):
