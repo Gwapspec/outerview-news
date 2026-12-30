@@ -101,6 +101,19 @@ jobs:
         run: |
           gh api -X PUT "repos/${{ github.repository }}/actions/workflows/news.yml/enable" && echo "schedule enabled"
         continue-on-error: true
+      # News ahead of the reader (the main repository's docs/AHEAD.md, 2026-12-30). A headline in another language was
+      # translated only after somebody opened the place, so whoever came first read it as published. The site now puts
+      # the first headlines of the listed cities into English before a reader comes, and this asks it to, city by city
+      # (ahead.mjs: no key, only cities of the site's own list, a purse of its own on the site). It runs in the
+      # background while the clock below sleeps: this step only starts it, so the clock never waits for it and nothing
+      # here can stop the news. What it did is printed by the run's last step. To stop it: set the repository variable
+      # NEWS_AHEAD to "off".
+      - name: News ahead of the reader (starts in the background)
+        if: ${{ !cancelled() && vars.NEWS_AHEAD != 'off' }}
+        continue-on-error: true
+        run: |
+          nohup node ahead.mjs https://outerview.world 660 > ahead.log 2>&1 &
+          echo "started"
       # GitHub runs a */15 cron only about once a day (read 2026-12-11: four scheduled runs in three days), so the
       # job keeps its own clock: it waits 13 minutes and starts the next run itself. Set the repository variable
       # NEWS_LOOP to "off" to stop it.
@@ -127,3 +140,7 @@ jobs:
             case "$next" in none*|"completed failure"*|"completed startup_failure"*|"completed cancelled"*) sleep 15 ;; *) exit 0 ;; esac
           done
           echo "::warning::the next news run did not start after three tries; watch.yml or the schedule will pick it up"
+      - name: What reading ahead did
+        if: ${{ always() }}
+        continue-on-error: true
+        run: cat ahead.log 2>/dev/null || echo "reading ahead did not run"

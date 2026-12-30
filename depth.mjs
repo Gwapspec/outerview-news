@@ -29,6 +29,10 @@ for (const [name, lat, lng, air] of CITIES) {
   const news = await get(`/api/news?place=${encodeURIComponent(name)}&lat=${lat}&lng=${lng}&lang=en&brief=0`);
   const items = news?.items ?? [];
   const readable = items.filter((it) => it.extra?.original || latin(it.title));
+  // In the reader's language (2026-12-30, world-view docs/AHEAD.md): translated, or written in English. `readable` above
+  // counts Latin letters, so a Turkish or a Portuguese headline counted for an English reader; it stays, so the days
+  // before can still be compared.
+  const inEnglish = (it) => !!it.extra?.original || it.extra?.language === 'eng';
   const ev = await get(`/api/events?lat=${lat}&lng=${lng}&km=60&from=${iso(now)}&to=${iso(now + 7 * 864e5)}`);
   const meet = await get(`/api/meetup?lat=${lat.toFixed(3)}&lng=${lng.toFixed(3)}&km=60&days=7`);
   // The city's own open calendar, where the app reads one (docs/CITY-EVENTS.md): how many things it lists for today.
@@ -39,19 +43,19 @@ for (const [name, lat, lng, air] of CITIES) {
   const priced = (list) => list.filter((p) => p.price != null || p.usd != null || p.rate != null).length;
   rows.push({
     city: name,
-    news: { n: items.length, readable: readable.length, first: Math.min(12, items.length), firstReadable: items.slice(0, 12).filter((it) => it.extra?.original || latin(it.title)).length },
+    news: { n: items.length, readable: readable.length, first: Math.min(12, items.length), firstReadable: items.slice(0, 12).filter((it) => it.extra?.original || latin(it.title)).length, inEnglish: items.filter(inEnglish).length, firstInEnglish: items.slice(0, 12).filter(inEnglish).length },
     events: { week: ev ? (ev.total ?? ev.items?.length ?? 0) : null, meetups: meet?.items?.length ?? null, source: ev?.source ?? null, cityToday: own?.city ? (own.total ?? 0) : null, cityRows: own?.city ? (own.items?.length ?? 0) : null, citySource: own?.source?.name ?? null },
     stay: { n: stay.length, picture: stay.filter((p) => p.ph).length, readable: stay.filter((p) => latin(shown(p))).length, priced: priced(stay) },
     eat: { n: eat.length, picture: eat.filter((p) => p.ph).length, readable: eat.filter((p) => latin(shown(p))).length },
     fare: fare?.fare?.usd ? { usd: fare.fare.usd, from: fare.from, ageHours: Math.round((now - (fare.fare.found ?? fare.read ?? now)) / 36e5), pays: !!fare.pays } : null,
   });
   const r = rows[rows.length - 1];
-  console.log(`${name.padEnd(13)} news ${String(r.news.readable).padStart(2)}/${String(r.news.n).padEnd(2)} readable (first twelve ${r.news.firstReadable}/${r.news.first}) | on this week ${String(r.events.week ?? '?').padStart(3)} (+${r.events.meetups ?? '?'} meetups${r.events.cityToday != null ? `, +${r.events.cityToday} today in the city's own calendar` : ''}) | stay ${String(r.stay.n).padStart(2)} rows, ${r.stay.picture} pictured, ${r.stay.priced} priced, ${r.stay.readable} readable | eat ${String(r.eat.n).padStart(2)} rows, ${r.eat.readable} readable | fare ${r.fare ? `$${r.fare.usd} from ${r.fare.from}` : 'none'}`);
+  console.log(`${name.padEnd(13)} news ${String(r.news.readable).padStart(2)}/${String(r.news.n).padEnd(2)} readable, ${String(r.news.inEnglish).padStart(2)} in English (first twelve ${r.news.firstInEnglish}/${r.news.first} in English) | on this week ${String(r.events.week ?? '?').padStart(3)} (+${r.events.meetups ?? '?'} meetups${r.events.cityToday != null ? `, +${r.events.cityToday} today in the city's own calendar` : ''}) | stay ${String(r.stay.n).padStart(2)} rows, ${r.stay.picture} pictured, ${r.stay.priced} priced, ${r.stay.readable} readable | eat ${String(r.eat.n).padStart(2)} rows, ${r.eat.readable} readable | fare ${r.fare ? `$${r.fare.usd} from ${r.fare.from}` : 'none'}`);
 }
 const sum = (f) => rows.reduce((n, r) => n + (f(r) ?? 0), 0);
 const total = {
   at: new Date(now).toISOString(), origin, cities: rows.length,
-  news: { headlines: sum((r) => r.news.n), readable: sum((r) => r.news.readable), firstTwelve: sum((r) => r.news.first), firstTwelveReadable: sum((r) => r.news.firstReadable) },
+  news: { headlines: sum((r) => r.news.n), readable: sum((r) => r.news.readable), firstTwelve: sum((r) => r.news.first), firstTwelveReadable: sum((r) => r.news.firstReadable), inEnglish: sum((r) => r.news.inEnglish), firstTwelveInEnglish: sum((r) => r.news.firstInEnglish) },
   events: { citiesWithNone: rows.filter((r) => !r.events.week && !r.events.meetups && !r.events.cityRows).map((r) => r.city), week: sum((r) => r.events.week), fromCityCalendars: sum((r) => r.events.cityToday), citiesWithACalendar: rows.filter((r) => r.events.cityRows).map((r) => r.city) },
   stay: { rows: sum((r) => r.stay.n), pictured: sum((r) => r.stay.picture), priced: sum((r) => r.stay.priced), readable: sum((r) => r.stay.readable), citiesUnderTen: rows.filter((r) => r.stay.n < 10).map((r) => r.city) },
   eat: { rows: sum((r) => r.eat.n), readable: sum((r) => r.eat.readable) },
