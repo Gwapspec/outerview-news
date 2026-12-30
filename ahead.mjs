@@ -33,12 +33,12 @@ async function get(path, ms) {
 
 /** One pass down the list. `skip`: cities found all in English or all kept on an earlier pass of this run. */
 async function pass(n, cities, skip) {
-  const t = { asked: 0, withWork: 0, made: 0, held: 0, units: 0, failed: 0, end: 'the end of the list' };
+  const t = { asked: 0, withWork: 0, made: 0, held: 0, units: 0, failed: 0, end: 'at the end of the list' };
   let inARow = 0;
   for (let i = 0; i < cities.length; i++) {
     const city = cities[i];
     if (skip.has(city)) continue;
-    if (left() < 95_000) { t.end = `the time was up at number ${i + 1}, ${city}`; break; }
+    if (left() < 95_000) { t.end = `when the time was up, at number ${i + 1}, ${city}`; break; }
     await wait(250);
     const r = await get(`/api/ahead?city=${encodeURIComponent(city)}`, 90_000);
     t.asked++;
@@ -46,7 +46,7 @@ async function pass(n, cities, skip) {
     if (r.status !== 200 || !b || b.failed > 0) {
       t.failed++;
       console.log(`  ${String(i + 1).padStart(3)} ${city}: FAILED, status ${r.status}${b?.error ? `, ${b.error}` : ''}${r.error ? `, ${r.error}` : ''}${b?.failed ? `, ${b.failed} calls of the model` : ''}`);
-      if (++inARow >= 3) { t.end = `three asks in a row failed at number ${i + 1}, ${city}`; break; }
+      if (++inARow >= 3) { t.end = `when three asks in a row failed, at number ${i + 1}, ${city}`; break; }
       continue;
     }
     inARow = 0;
@@ -60,9 +60,9 @@ async function pass(n, cities, skip) {
     // Nothing to do there now: not asked again on this run's second pass unless new files bring new headlines; the
     // second pass asks it anyway when it had work, and skips a city that had nothing not in English at all.
     if (b.notEnglish === 0) skip.add(city);
-    if (b.room === false) { t.end = `the hour's purse was used at number ${i + 1}, ${city} (${b.left} left there)`; break; }
+    if (b.room === false) { t.end = `when this hour's room was used, at number ${i + 1}, ${city} (${b.left} left there)`; break; }
   }
-  console.log(`pass ${n}: ${t.asked} cities asked, ${t.withWork} had headlines to do, ${t.made} made (the check holds ${t.held} in those cities), ${Math.round(t.units * 10) / 10} units, ${t.failed} failed; it ended at ${t.end}`);
+  console.log(`pass ${n}: ${t.asked} cities asked, ${t.withWork} had headlines to do, ${t.made} made (the check holds ${t.held} in those cities), ${Math.round(t.units * 10) / 10} units, ${t.failed} failed; it ended ${t.end}`);
   return t;
 }
 
