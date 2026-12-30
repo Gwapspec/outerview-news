@@ -5,6 +5,8 @@
 # nothing and the last run's files stand. Since 2026-12-20 the same run also reads one calendar for France and its
 # neighbours, OpenAgenda's "Public events" (Licence Ouverte 1.0), placed by the point (areaevents.py). Since 2026-12-24
 # also Lisbon's "Agenda Cultural de Lisboa" (CC BY 4.0; lisbon.py): about eight small asks a run, a second apart.
+# Since 2026-12-30 also the City of Buenos Aires's agenda (CC BY 2.5 AR; buenosaires.py): one ask a run. A city that
+# has never been published and cannot be read is left out of the run; it does not stop the others.
 name: events
 on:
   schedule:
@@ -27,6 +29,7 @@ jobs:
       - run: python3 -I test_cityevents.py
       - run: python3 -I test_areaevents.py
       - run: python3 -I test_lisbon.py
+      - run: python3 -I test_buenosaires.py
       # The branch as it was published: a city that does not answer today keeps its files of last time (their read time
       # with them), and the others go out (cityevents.py last_run).
       - name: The last run's files

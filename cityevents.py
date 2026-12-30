@@ -1,6 +1,6 @@
 """What is on in a city, from the city's own open calendar (world-view docs/CITY-EVENTS.md).
 
-Lisbon joined on 2026-12-24, through a reader of its own (lisbon.py). The first city is Paris: "Que faire à Paris ?", the City of Paris's own agenda, published as open data under the
+Lisbon joined on 2026-12-24, through a reader of its own (lisbon.py), and Buenos Aires on 2026-12-30 (buenosaires.py). The first city is Paris: "Que faire à Paris ?", the City of Paris's own agenda, published as open data under the
 Open Database License (read from the dataset's own metadata on 2026-12-20: licence "Open Database License (ODbL)",
 publisher "Direction de la Communication - Ville de Paris", updated daily). One export call a run, no key.
 
@@ -79,7 +79,26 @@ FEEDS = [
         'source': {'name': 'City of Lisbon · Agenda Cultural', 'licence': 'CC BY 4.0', 'credit': '© Câmara Municipal de Lisboa, Agenda Cultural de Lisboa (CC BY 4.0); map points © OpenStreetMap',
                    'url': 'https://www.agendalx.pt/', 'licence_url': 'https://creativecommons.org/licenses/by/4.0/'},
     },
+    {
+        # Its own reader (buenosaires.py): every start as an instant, read on the city's wall; an exhibition's one
+        # hour a day is when its doors open, not a start.
+        'city': 'ar/buenos-aires', 'name': 'Buenos Aires', 'tz': 'America/Argentina/Buenos_Aires', 'lat': -34.6037, 'lng': -58.3816, 'lang': 'es', 'adapter': 'buenosaires',
+        'source': {'name': 'City of Buenos Aires · Agenda', 'licence': 'CC BY 2.5 AR', 'credit': '© Gobierno de la Ciudad de Buenos Aires, agenda (CC BY 2.5 AR); words shortened',
+                   'url': 'https://buenosaires.gob.ar/agenda', 'licence_url': 'https://creativecommons.org/licenses/by/2.5/ar/'},
+    },
 ]
+
+
+def reader(feed):
+    """A feed's own reader (a module with event_of and fetch), or None for the first feed's shape."""
+    name = feed.get('adapter')
+    if name == 'lisbon':
+        import lisbon
+        return lisbon
+    if name == 'buenosaires':
+        import buenosaires
+        return buenosaires
+    return None
 
 WALL = re.compile(r'(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})')
 TAGS = re.compile(r'<[^>]+>')
@@ -127,9 +146,9 @@ def hours_of(text):
 
 def event_of(r, feed):
     """One of the feed's records as ours, or None with the reason: (event, None) or (None, 'why')."""
-    if feed.get('adapter') == 'lisbon':
-        import lisbon
-        return lisbon.event_of(r, feed, plain)
+    own = reader(feed)
+    if own:
+        return own.event_of(r, feed, plain)
     title = ' '.join(str(r.get('title') or '').split())
     if not title:
         return None, 'no title'
@@ -384,9 +403,9 @@ def build(records, feed, now):
 
 def fetch(feed, now):
     """The feed's records that are on in the window, in one call (a feed with its own reader: as it says)."""
-    if feed.get('adapter') == 'lisbon':
-        import lisbon
-        return lisbon.fetch(UA)
+    own = reader(feed)
+    if own:
+        return own.fetch(UA)
     today = now.astimezone(ZoneInfo(feed['tz'])).date()
     first, last = today - dt.timedelta(days=1), today + dt.timedelta(days=DAYS)
     q = urllib.parse.urlencode({'select': feed['select'], 'where': f"date_start <= date'{last.isoformat()}' AND date_end >= date'{first.isoformat()}'"})
@@ -409,6 +428,25 @@ def last_run(city):
     return {k: idx[k] for k in ('city', 'name', 'tz', 'lat', 'lng', 'read')}
 
 
+def never_published(city):
+    """True when the last published run is at hand and holds no files of this city: a city that has never gone out.
+    Leaving it out of a run takes nothing away from anybody. With no last run at hand nobody can say: False."""
+    last = os.environ.get('EVENTS_LAST', '')
+    return bool(last) and os.path.isfile(os.path.join(last, 'index.json')) and not os.path.isfile(os.path.join(last, city, 'index.json'))
+
+
+def unread(feed, cities, failed):
+    """A city that gave nothing this run: its last files stand; one never published is left out and the others go
+    out; one that had files and has none at hand stops the publish."""
+    kept = last_run(feed['city'])
+    if kept:
+        cities.append(kept)
+    elif never_published(feed['city']):
+        print(f"{feed['city']}: never published and not read now: left out of this run, the others go out")
+    else:
+        failed.append(feed['city'])
+
+
 def main():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     now = dt.datetime.now(dt.timezone.utc)
@@ -418,13 +456,11 @@ def main():
             records = fetch(feed, now)
         except Exception as err:  # a city that does not answer is left out of this run; its files of the last run stand
             print(f"{feed['city']}: not read ({type(err).__name__})")
-            kept = last_run(feed['city'])
-            (cities if kept else failed).append(kept or feed['city'])
+            unread(feed, cities, failed)
             continue
         if not isinstance(records, list) or len(records) < MIN_RECORDS:
             print(f"{feed['city']}: {len(records) if isinstance(records, list) else 'no'} records, fewer than {MIN_RECORDS}: not written")
-            kept = last_run(feed['city'])
-            (cities if kept else failed).append(kept or feed['city'])
+            unread(feed, cities, failed)
             continue
         files = build(records, feed, now)
         for path, obj in files.items():

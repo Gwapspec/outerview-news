@@ -24,6 +24,20 @@ credit comes with them). The rooms come as names: their map points are © OpenSt
 read by eye (`lisbon-venues.json`). A thing in a room with no point there is left out, and `index.json` says how many.
 The script is `lisbon.py`.
 
+## Buenos Aires
+
+Source: **the City of Buenos Aires's agenda** (https://buenosaires.gob.ar/agenda, which leads to
+linda.buenosaires.gob.ar), by the Gobierno de la Ciudad Autónoma de Buenos Aires. The City licenses the contents of its
+sites under **Creative Commons Attribution 2.5 Argentina** (https://creativecommons.org/licenses/by/2.5/ar/): its terms
+at https://buenosaires.gob.ar/inicio/terminos-y-condiciones say "El GCBA licencia todos sus contenidos bajo la licencia
+Creative Commons Atribución 2.5 Argentina" (read 2026-12-30), and the agenda's own footer says the same.
+
+© Gobierno de la Ciudad de Buenos Aires. What was changed: only the next fifteen days are kept; each start, given there
+as an instant, is written as the hour on Buenos Aires's wall; an exhibition's one hour a day (when its doors open) is
+left out and the day kept; its tags are put in our kinds; its words are shortened; pictures are left out (no credit
+comes with them). A thing with no point on the map is left out, and `index.json` says how many. It is read from the
+list the agenda's own page loads, once a run. The script is `buenosaires.py`.
+
 ## France and its neighbours (`fr/openagenda/`)
 
 Source: **"Public events - OpenAgenda"**, published by OpenAgenda at
