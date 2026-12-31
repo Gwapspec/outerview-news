@@ -26,6 +26,13 @@ published on the `data` branch, which is rewritten each run so the repository st
   Since 2026-12-21 a GDELT town named after a region of its country, placed in another region and more than 50 km
   from every town of the region it is named after, is that region read as a town ("La Libertad, Lima, Peru" for the
   region La Libertad; "Guangdong, Jilin, China"): it is never the pin (world-view docs/TRUE-PLACE.md).
+- `us-towns.json`: the 270 names that towns of 15,000 people or more in two US states or more share ("Pasadena" in
+  California, Texas and Maryland), each with its state, its place and its people, from GeoNames (cities15000.txt, CC BY
+  4.0), built by `python3 -I regions.py towns <cities15000>`. Since 2026-12-31 a US town is in the state the story
+  says: GDELT put the Rose Parade on Pasadena, Texas in 60 papers. A town moves to its namesake when the headline
+  names that state alone and the text names it more than the other, or when the text names it three times and three
+  times as often; never the capital, never to a namesake a quarter its size, never on the word of "a Utah man". And a
+  headline's "in Rochester" is Minnesota's or New York's by the one state the text names, or it is no place.
 - `kinds.py`: each news site's kind and owner from Wikidata (CC0; world-view docs/WHO-CARRIED.md), run before the
   tiles; it asks only about sites it has not asked about and keeps the answers in `outlets/kinds.tsv` on the data
   branch. `test_kinds.py`: its rules, no network.

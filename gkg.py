@@ -583,6 +583,108 @@ for _iso, _codes in REGIONS.items():
 REGION_NEAR_KM = 50  # a town this near one of a region's towns of 15,000 may be in it: not judged
 
 
+def _us_towns():
+    """us-towns.json (regions.py towns, GeoNames): {folded name: {state: (lat, lng, people)}}, the names two US states
+    or more share among their towns of 15,000 people ("pasadena": CA, MD, TX)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        with open(os.path.join(here, 'us-towns.json'), encoding='utf-8') as f:
+            raw = json.load(f)['towns']
+    except Exception:  # noqa: BLE001
+        return {}
+    return {_fold(n): {st: tuple(v) for st, v in states.items()} for n, states in raw.items()}
+
+
+US_TOWNS = _us_towns()
+US_STATES = {n: code for code, (names, _) in REGIONS.get('US', {}).items() for n in names}  # folded name -> its code
+STATE_PEOPLE = 4  # a namesake counts with a quarter of the town's people at least: "Cleveland" is Ohio's, whoever plays there
+STATE_TEXT = 3  # with no word from the headline: the other state is named this many times, and this many times as often
+TOWN_KM = 30  # GDELT's point this near the town we know by that name in that state is that town
+# "Washington" is the capital and the government more often than the state: a headline does not say the state by it.
+_STATE_RE = re.compile(r'(?<!\w)(' + '|'.join(re.escape(n) for n in sorted(US_STATES, key=len, reverse=True) if n != 'washington') + r')(?!\w)') if US_STATES else None
+# A paper or a team with a state in its name says nothing of where: the New York Times, the Tennessee Titans.
+_NOT_THE_STATE = re.compile(r'^ (?:times|post|magazine|daily news|stock exchange|fed|giants|jets|knicks|yankees|mets|rangers|islanders|liberty|red bulls|titans|vikings|twins|timberwolves|wild|lynx|cardinals|diamondbacks|rockies|avalanche|rapids|pacers|fever|jazz|mammoth|panthers|devils)(?!\w)')
+
+
+# "Utah man missing", "Massachusetts driver hurt": where someone is from, not where it happened.
+_FROM_THERE = re.compile(r"^ (?:man|woman|men|women|couple|family|teen|teens|teenager|boy|girl|mom|mother|father|dad|native|natives|resident|residents|driver|trucker|pilot|hiker|skier|climber|tourist|tourists|visitor|student|students|troopers?|volunteers?|group|company|firm|team|fans?)(?!\w)")
+
+
+def headline_state(title, town=''):
+    """The one US state a headline says the story is in (its code: 'CA'), or None when it names none, or two. `town` is
+    left out first: "Kansas City" does not say Kansas. What follows a bar or a dash is most often the paper's own name.
+    A paper, a team ("Tennessee Titans") and a person from a state ("Utah man") say nothing of where."""
+    if not _STATE_RE:
+        return None
+    head = _fold(re.split(r'\s[|｜–—-]\s|｜|:: ', title)[0])
+    if town:
+        head = re.sub(r'(?<!\w)' + re.escape(town) + r'(?!\w)', ' ', head)
+    said = {US_STATES[m.group(1)] for m in _STATE_RE.finditer(head) if not _NOT_THE_STATE.match(head[m.end():]) and not _FROM_THERE.match(head[m.end():])}
+    return said.pop() if len(said) == 1 else None
+
+
+def _state_name(code):
+    names = sorted(n for n, c in US_STATES.items() if c == code)
+    return ' '.join(w if w == 'of' else w.capitalize() for w in names[0].split()) if names else code
+
+
+def _town_of_its_name(g):
+    """Is GDELT's US town a town of 15,000 that shares its name with one in another state (us-towns.json)? Then GDELT
+    read a real town, not a hamlet for a city of ours: Pasadena in California is not our Pasadena, in Texas, misread."""
+    rec = g['rec']
+    if g.get('moved'):
+        return True
+    if rec['cc'] != 'US' or rec['type'] != '3' or len(g.get('adm', '')) != 4:
+        return False
+    at = US_TOWNS.get(_fold(rec['name'].split(',')[0]), {}).get(g['adm'][2:])
+    return bool(at) and _km(rec['lat'], rec['lng'], at[0], at[1]) <= TOWN_KM
+
+
+def restate(order, title):
+    """A US town goes to the state the story says (since 2026-12-31; world-view docs/TRUE-PLACE.md, "A town is in the
+    state the story says"). GDELT reads a name two states share as one of them by its own rules: the Rose Parade, "in
+    Pasadena", stood on Pasadena in Texas in 60 papers, the day's most carried story, because the text named Texas
+    once. A town moves to its namesake of 15,000 people in another state, at that town's own place, when
+    (1) the headline names that state and no other, and the text names it and its places more often than the rest of
+    the state GDELT chose (the town's own mentions left out); or (2) with no word from the headline, the text names the
+    other state STATE_TEXT times at least and STATE_TEXT times as often, and the headline does not name GDELT's.
+    Never: the capital (a Washington is in Utah too), a namesake with less than a quarter of the town's people (the
+    Titans play Cleveland in Ohio, not in Tennessee), a town with no namesake of 15,000, a hamlet whose state the text
+    names besides (a Utah man's car "near Centerville", Idaho, in an Idaho paper). `order` is changed in place."""
+    if not US_TOWNS:
+        return
+    w = {}  # state -> mentions of it and of the places in it
+    for g in order:
+        if g['rec']['cc'] == 'US' and g['rec']['type'] in ('2', '3') and len(g['adm']) == 4:
+            w[g['adm'][2:]] = w.get(g['adm'][2:], 0) + g['n']
+    for g in order:
+        rec = g['rec']
+        if rec['cc'] != 'US' or rec['type'] != '3' or len(g['adm']) != 4:
+            continue
+        a = g['adm'][2:]
+        town = _fold(rec['name'].split(',')[0])
+        same = US_TOWNS.get(town)
+        if not same or town == 'washington':
+            continue
+        at = same.get(a)
+        people = at[2] if at and _km(rec['lat'], rec['lng'], at[0], at[1]) <= TOWN_KM else 0
+        fair = {st: v for st, v in same.items() if st != a and v[2] * STATE_PEOPLE >= people}
+        if not fair:
+            continue
+        own = w.get(a, 0) - g['n']
+        if not people and own:
+            continue  # GDELT chose a hamlet over a town of that name and the text names its state besides: it had a reason
+        b = headline_state(title, town)
+        if b == a:
+            continue
+        if not (b in fair and w.get(b, 0) > own):
+            b = max(fair, key=lambda st: w.get(st, 0))
+            if not STATE_TEXT or w.get(b, 0) < STATE_TEXT or w.get(b, 0) < STATE_TEXT * max(own, 1):
+                continue
+        g['rec'] = dict(rec, name=rec['name'].split(',')[0] + ', ' + _state_name(b) + ', United States', lat=fair[b][0], lng=fair[b][1])
+        g['adm'], g['moved'] = 'US' + b, True
+
+
 def region_namesake(name, iso, lat, lng):
     """Is GDELT's town ("La Libertad, Lima, Peru") a region's name read as a town in another region? GDELT knows
     small places named after regions and reads the region's name as one of them: 15 stories about the Peruvian region
@@ -664,6 +766,7 @@ _MANY = re.compile(r'^(?:San|Santa|Santo|São|Santo) \w+$')  # a saint's name is
 _COMMON = {'Buenavista', 'Buena Vista', 'Victoria', 'Soledad', 'La Unión', 'Independencia', 'Libertad', 'La Libertad', 'Esperanza', 'Colón', 'Palmira', 'Centro', 'La Florida', 'Florida', 'Las Flores', 'Guadalupe', 'Trinidad', 'Concepción', 'Mercedes', 'Independence', 'Reading', 'Mobile', 'Orange', 'Concord', 'Hollywood', 'Nice', 'Tours', 'Union City', 'Surprise', 'Progreso', 'Reforma', 'Benito Juárez', 'Santiago', 'Colombo'}
 _NOT_A_CITY = {('por', 'Natal'), ('por', 'Belém'), ('por', 'Santos'), ('por', 'Vitória'), ('hin', 'गया'), ('hin', 'गुना'), ('hin', 'बारी'), ('jpn', '福島市'), ('jpn', '松本市'), ('zho', '中央區'), ('zho', '丰田市')}
 _BY_LANG = {}
+_WHICH = {}  # language -> {(name, English name)} of our US cities whose name another state's town shares
 _LATIN = ('spa', 'por', 'ita', 'fra', 'deu', 'eng')
 
 
@@ -676,10 +779,15 @@ def _cities_in(lang, iso):
         for _, en, _, _ in CITIES_BY_ISO.get(iso, ()):  # noqa: E501
             twice[en] = twice.get(en, 0) + 1
         for _, en, la, lo in CITIES_BY_ISO.get(iso, ()):
-            if twice[en] > 1:
-                continue  # two Springfields: the name alone does not say which
             n = LOCAL_NAMES.get((en, la, lo), {}).get(lang) or (en if lang in _LATIN else '')
             common = n in _COMMON or _MANY.match(n)
+            # Two Springfields: the name alone does not say which. Nor does "Pasadena": California's has nine tenths of
+            # the people of ours, in Texas (us-towns.json). The text's states may say (_WHICH, headline_city).
+            shared = iso == 'US' and any(v[2] * STATE_PEOPLE >= POPULATION.get((en, la, lo), 0) and _km(la, lo, v[0], v[1]) > NAMESAKE_KM for v in US_TOWNS.get(_fold(en), {}).values())
+            if twice[en] > 1 or shared:
+                if iso == 'US' and n and not common and _fold(en) in US_TOWNS and (lang, n) not in _NOT_A_CITY:
+                    _WHICH.setdefault(lang, set()).add((n, en))
+                continue
             if common and POPULATION.get((en, la, lo), 0) < 1_500_000:
                 continue
             if n and (lang, n) not in _NOT_A_CITY:
@@ -688,14 +796,19 @@ def _cities_in(lang, iso):
     return _BY_LANG[key]
 
 
-def headline_city(title, lang, home):
+def headline_city(title, lang, home, states=None):
     """The one city of the paper's own country that its headline says the story is in, or None. Strict on purpose: a town
-    with no story is honest, a story in the wrong town is not."""
+    with no story is honest, a story in the wrong town is not. A name two US states share among their towns of 15,000
+    ("in Rochester": New York's, ours, or Minnesota's) is a city only when the text names one of those states and no
+    other (`states`: mentions by state code); then it is that state's town (since 2026-12-31)."""
     if lang not in _IN or not home:
         return None
     iso = FIPS_ISO.get(home, home)
     text = re.split(r'\s[|｜–—-]\s|｜|:: ', title)[0]  # what follows is most often the paper's own name
-    for name, city in _cities_in(lang, iso):
+    names = _cities_in(lang, iso)
+    if iso == 'US' and states and _WHICH.get(lang):
+        names = sorted(names + list(_WHICH[lang]), key=lambda x: -len(x[0]))
+    for name, city in names:
         r = _name_re(lang, name)
         m = r.search(text) if r else None
         if not m:
@@ -713,6 +826,11 @@ def headline_city(title, lang, home):
         # "в Красноярском крае" is the region, "на Московском шоссе" a street: an adjective, not the city.
         if lang == 'rus' and re.match(r'^\s+(?:кра|обл|район|округ|республик|шоссе|улиц|проспект|море|водохранилищ|направлени)', after):
             continue
+        if isinstance(city, str):  # a name two states share: the text says which, or nobody does
+            at = [(st, v) for st, v in US_TOWNS.get(_fold(city), {}).items() if states.get(st)]
+            if len(at) != 1:
+                continue
+            return (city + ', ' + _state_name(at[0][0]) + ', United States', at[0][1][0], at[0][1][1], iso)
         return city + (iso,)
     return None
 
@@ -739,7 +857,13 @@ def best_location(field, title='', home='', lang=''):
     Since 2026-12-25 the headline is read in its own language (`lang`; city-names.json, `names_it`), and when it says "in
     Naples" of a city of the paper's own country (`headline_city`) that is the place, whatever GDELT read: "Parma, donna
     ferita..." stood in Pakistan, "cortes en Cali" in Jordan, "Napoli, neonata muore" nowhere. Two hours of files, 13,700
-    headlines: 180 moved to the right city, 62 of them had no place; 70 of 70 read by hand were right or fair."""
+    headlines: 180 moved to the right city, 62 of them had no place; 70 of 70 read by hand were right or fair.
+    Since 2026-12-31 a US town is in the state the story says (`restate`, us-towns.json): the Rose Parade stood on
+    Pasadena, Texas, one of ours, in 60 papers. And our city of a name no longer takes a story from a real town of that
+    name in another state, by the headline naming it or by "in Rochester" (`_town_of_its_name`, `headline_city`). Twelve
+    hours of files, 42,243 headlines: 79 stories under 40 headlines changed place; read by hand, 36 went to the right
+    town, one from a wrong town to none, none to a wrong one, and two lost a right place that only the paper's own town
+    could have told ("in Jackson" on the country, "in Rochester's 19th Ward" on nothing)."""
     groups = {}
     order = []
     for loc in field.split(';'):
@@ -759,11 +883,16 @@ def best_location(field, title='', home='', lang=''):
         key = (p[7] if len(p) > 7 and p[7] else p[1], p[2])
         g = groups.get(key)
         if g is None:
-            g = groups[key] = {'rec': {'name': p[1], 'cc': p[2], 'lat': round(lat, 3), 'lng': round(lng, 3), 'type': p[0]}, 'n': 0, 'off': off}
+            g = groups[key] = {'rec': {'name': p[1], 'cc': p[2], 'lat': round(lat, 3), 'lng': round(lng, 3), 'type': p[0]}, 'n': 0, 'off': off, 'adm': p[3]}
             order.append(g)
         g['n'] += 1
         g['off'] = min(g['off'], off)
-    said = headline_city(title, lang, home)
+    restate(order, title)
+    states = {}  # US state -> mentions of it and of the places in it, after the towns are in their states
+    for g in order:
+        if g['rec']['cc'] == 'US' and g['rec']['type'] in ('2', '3') and len(g['adm']) == 4:
+            states[g['adm'][2:]] = states.get(g['adm'][2:], 0) + g['n']
+    said = headline_city(title, lang, home, states)
     here = {'name': said[0], 'cc': ISO_FIPS.get(said[3], said[3]), 'lat': said[1], 'lng': said[2], 'type': '4', 'pm': 1, 'ph': 1} if said else None
     if not order:
         return here
@@ -829,7 +958,8 @@ def best_location(field, title='', home='', lang=''):
         # The city by its name in the headline's own language and letters (since 2026-12-25): 哈尔滨, Londres, "в Москве".
         if not named and lang:
             named = any(names_it(title, lang, LOCAL_NAMES.get(c, {}).get(lang)) for c in mine)
-        consider(g, named, ours)
+        # A town the story's own state has just placed (restate) weighs as one of ours does: it has its second witness.
+        consider(g, named, ours or bool(g.get('moved')))
     # GDELT put one of our cities' names somewhere else (a namesake, or a shorter name): our city is the pin when it is
     # the only one of that name in its country and no city the text lists is near it.
     for n, places in ours_named.items():
@@ -843,11 +973,16 @@ def best_location(field, title='', home='', lang=''):
             continue
         if any(g in alone for g in like):
             continue
+        if any(_town_of_its_name(g) for g in like):
+            continue  # GDELT read a real town of that name in another state: it is not ours misread
         src = max(like, key=lambda g: g['n'])
         consider({'rec': {'name': name, 'cc': ISO_FIPS.get(iso, iso), 'lat': la, 'lng': lo, 'type': '4'}, 'n': src['n'], 'off': src['off']}, True, True)
     # A town by its sound fills the text and the city that is left is named in passing: the story is not that city's either.
     if best and by_sound and not best[1] and max(g['n'] for g in by_sound) >= 3 * best[0]['n']:
         best = None
+    # The headline's city is ours, GDELT's a real town of the same name in another state (us-towns.json): GDELT's stands.
+    if here and best and best_score >= PIN_KEEP and _town_of_its_name(best[0]) and _fold(best[0]['rec']['name'].split(',')[0]) == _fold(said[0].split(',')[0]):
+        here = None
     if best and best_score >= PIN_KEEP and not (here and _km(best[0]['rec']['lat'], best[0]['rec']['lng'], said[1], said[2]) > SAID_KM):
         g, named = best
         return dict(g['rec'], pm=min(g['n'], 9), ph=1 if named or here else 0)
