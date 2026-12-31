@@ -598,7 +598,7 @@ def _us_towns():
 US_TOWNS = _us_towns()
 US_STATES = {n: code for code, (names, _) in REGIONS.get('US', {}).items() for n in names}  # folded name -> its code
 STATE_PEOPLE = 4  # a namesake counts with a quarter of the town's people at least: "Cleveland" is Ohio's, whoever plays there
-STATE_TEXT = 3  # with no word from the headline: the other state is named this many times, and this many times as often
+STATE_TEXT = 2  # with no word from the headline: the other state is named this many times, this many times as often, and the town as many
 TOWN_KM = 30  # GDELT's point this near the town we know by that name in that state is that town
 # "Washington" is the capital and the government more often than the state: a headline does not say the state by it.
 _STATE_RE = re.compile(r'(?<!\w)(' + '|'.join(re.escape(n) for n in sorted(US_STATES, key=len, reverse=True) if n != 'washington') + r')(?!\w)') if US_STATES else None
@@ -647,7 +647,10 @@ def restate(order, title):
     once. A town moves to its namesake of 15,000 people in another state, at that town's own place, when
     (1) the headline names that state and no other, and the text names it and its places more often than the rest of
     the state GDELT chose (the town's own mentions left out); or (2) with no word from the headline, the text names the
-    other state STATE_TEXT times at least and STATE_TEXT times as often, and the headline does not name GDELT's.
+    town twice at least, the other state twice at least and twice as often, and the headline does not name GDELT's.
+    (Three times was the first cut: a third of the Rose Parade's copies, with California twice and Texas once, stayed
+    in Texas the hour it went live. Twice, read on the same forty files: 13 more headlines, all right; a fourteenth,
+    a Gainesville named once, went to Georgia's on the text alone, hence "the town twice".)
     Never: the capital (a Washington is in Utah too), a namesake with less than a quarter of the town's people (the
     Titans play Cleveland in Ohio, not in Tennessee), a town with no namesake of 15,000, a hamlet whose state the text
     names besides (a Utah man's car "near Centerville", Idaho, in an Idaho paper). `order` is changed in place."""
@@ -679,8 +682,8 @@ def restate(order, title):
             continue
         if not (b in fair and w.get(b, 0) > own):
             b = max(fair, key=lambda st: w.get(st, 0))
-            if not STATE_TEXT or w.get(b, 0) < STATE_TEXT or w.get(b, 0) < STATE_TEXT * max(own, 1):
-                continue
+            if not STATE_TEXT or g['n'] < STATE_TEXT or w.get(b, 0) < STATE_TEXT or w.get(b, 0) < STATE_TEXT * max(own, 1):
+                continue  # a town named once in passing is not placed again by the text alone
         g['rec'] = dict(rec, name=rec['name'].split(',')[0] + ', ' + _state_name(b) + ', United States', lat=fair[b][0], lng=fair[b][1])
         g['adm'], g['moved'] = 'US' + b, True
 
@@ -861,9 +864,9 @@ def best_location(field, title='', home='', lang=''):
     Since 2026-12-31 a US town is in the state the story says (`restate`, us-towns.json): the Rose Parade stood on
     Pasadena, Texas, one of ours, in 60 papers. And our city of a name no longer takes a story from a real town of that
     name in another state, by the headline naming it or by "in Rochester" (`_town_of_its_name`, `headline_city`). Forty
-    quarter-hour files, 42,243 headlines: 79 stories under 40 headlines changed place; read by hand, 36 went to the right
-    town, one from a wrong town to none, none to a wrong one, and two lost a right place that only the paper's own town
-    could have told ("in Jackson" on the country, "in Rochester's 19th Ward" on nothing)."""
+    quarter-hour files, 42,243 headlines: 120 stories under 53 headlines changed place; read by hand, 49 went to the
+    right town, one from a wrong town to none, none to a wrong one, and two lost a right place that only the paper's own
+    town could have told ("in Jackson" on the country, "in Rochester's 19th Ward" on nothing)."""
     groups = {}
     order = []
     for loc in field.split(';'):
