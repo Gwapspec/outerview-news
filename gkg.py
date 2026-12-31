@@ -674,7 +674,11 @@ def restate(order, title):
         fair = {st: v for st, v in same.items() if st != a and v[2] * STATE_PEOPLE >= people}
         if not fair:
             continue
-        own = w.get(a, 0) - g['n']
+        # What else the text names in GDELT's state. The town under another name ("City Of Pasadena, Texas") is the same
+        # reading, not a second witness: a third of one story's copies stayed in Texas on it (2026-12-31, 16:30 UTC).
+        named = re.compile(r'(?<!\w)' + re.escape(town) + r'(?!\w)')
+        own = sum(o['n'] for o in order if o is not g and o['rec']['cc'] == 'US' and o['rec']['type'] in ('2', '3') and o['adm'] == g['adm']
+                  and not (o['rec']['type'] == '3' and named.search(_fold(o['rec']['name'].split(',')[0]))))
         if not people and own:
             continue  # GDELT chose a hamlet over a town of that name and the text names its state besides: it had a reason
         b = headline_state(title, town)
@@ -864,7 +868,7 @@ def best_location(field, title='', home='', lang=''):
     Since 2026-12-31 a US town is in the state the story says (`restate`, us-towns.json): the Rose Parade stood on
     Pasadena, Texas, one of ours, in 60 papers. And our city of a name no longer takes a story from a real town of that
     name in another state, by the headline naming it or by "in Rochester" (`_town_of_its_name`, `headline_city`). Forty
-    quarter-hour files, 42,243 headlines: 120 stories under 53 headlines changed place; read by hand, 49 went to the
+    quarter-hour files, 42,243 headlines: 123 stories under 56 headlines changed place; read by hand, 52 went to the
     right town, one from a wrong town to none, none to a wrong one, and two lost a right place that only the paper's own
     town could have told ("in Jackson" on the country, "in Rochester's 19th Ward" on nothing)."""
     groups = {}
