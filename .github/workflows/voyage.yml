@@ -1,0 +1,35 @@
+# What travellers wrote (world-view docs/VOYAGE.md): once a month, the places to stay, eat and drink that Wikivoyage's
+# guides list with words about them, matched to the same business in Overture Maps (places/voyage.py). Published on the
+# `voyage` branch, rewritten each run so the repository stays small.
+name: voyage
+on:
+  schedule:
+    - cron: '40 5 4 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  voyage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q duckdb==2.0.0 opening-hours-py==1.2.0
+      - run: python3 -I places/test_voyage.py
+      - run: python3 -I places/voyage.py
+        env:
+          VOYAGE_OUT: out
+      - name: Publish the voyage branch
+        working-directory: out
+        run: |
+          cp ../places/VOYAGE-README.md README.md
+          git init -q
+          git checkout -q --orphan fresh
+          git config user.name "outerview-voyage"
+          git config user.email "voyage@outerview.world"
+          git add -A
+          git commit -q -m "voyage $(date -u +%F)"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" fresh:voyage
