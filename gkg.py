@@ -860,8 +860,8 @@ def best_location(field, title='', home='', lang=''):
     headlines: 180 moved to the right city, 62 of them had no place; 70 of 70 read by hand were right or fair.
     Since 2026-12-31 a US town is in the state the story says (`restate`, us-towns.json): the Rose Parade stood on
     Pasadena, Texas, one of ours, in 60 papers. And our city of a name no longer takes a story from a real town of that
-    name in another state, by the headline naming it or by "in Rochester" (`_town_of_its_name`, `headline_city`). Twelve
-    hours of files, 42,243 headlines: 79 stories under 40 headlines changed place; read by hand, 36 went to the right
+    name in another state, by the headline naming it or by "in Rochester" (`_town_of_its_name`, `headline_city`). Forty
+    quarter-hour files, 42,243 headlines: 79 stories under 40 headlines changed place; read by hand, 36 went to the right
     town, one from a wrong town to none, none to a wrong one, and two lost a right place that only the paper's own town
     could have told ("in Jackson" on the country, "in Rochester's 19th Ward" on nothing)."""
     groups = {}
