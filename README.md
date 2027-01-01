@@ -40,9 +40,12 @@ published on the `data` branch, which is rewritten each run so the repository st
   site folds the reports of one event into one row by the words their headlines share. Run after the tiles; reads
   them only and writes `tiles/words/day.json`. `test_words.py`: its rules, and the same example stems as the site's
   test (`web/shared/events.test.ts`), no network.
-- `ahead.mjs`: news ahead of the reader (world-view docs/AHEAD.md): each run asks the site, city by city down the
-  site's own list, to put a city's first headlines into English before a reader comes. It only asks (no key); the
-  site translates and keeps the words. It runs in the background of the news job and never fails it. To stop it: set
+- `ahead.mjs`: news ahead of the reader (world-view docs/AHEAD.md): each run asks the site to put headlines into
+  English before a reader comes: first the three headlines a place's first card shows, down the site's whole list
+  of 200 cities (twenty cities an ask), then each city's first twelve from the top with the units the hour has left
+  (2027-01-01; until then city by city from the top, which never got past number 43). Each pass prints how many of
+  the leading headlines a reader met in English before it and meets after it. It only asks (no key); the site
+  translates and keeps the words. It runs in the background of the news job and never fails it. To stop it: set
   the repository variable `NEWS_AHEAD` to `off`.
 - `.github/workflows/news.yml`: the schedule.
 - Data: `https://raw.githubusercontent.com/Gwapspec/outerview-news/data/tiles/<lat10>_<lng10>.json`
